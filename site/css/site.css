@@ -277,7 +277,8 @@ main { position: relative; isolation: isolate; }
 .resonance {
   display: grid;
   /* The pals get a column their own width, as 摺摺 does above: never spilling past the page or onto the lead. */
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* The text column never gets narrower than the title, so 用故事回應故事 stays on one line. */
+  grid-template-columns: minmax(min-content, 1fr) auto;
   grid-template-rows: auto auto 1fr auto;
   grid-template-areas:
     'brand  stage'
@@ -298,6 +299,7 @@ main { position: relative; isolation: isolate; }
   line-height: 1.3;
   letter-spacing: 0.02em;
 }
+.resonance-title [data-l='zh'] { white-space: nowrap; }
 .resonance-title [lang='en'] { font-family: var(--font-display); letter-spacing: -0.02em; line-height: 1.12; }
 .lead {
   grid-area: lead;
