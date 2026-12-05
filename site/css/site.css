@@ -454,8 +454,8 @@ html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style:
 @media (max-width: 720px) {
   .stage { --mm: clamp(0.4px, 0.135vw, 0.56px); }
   .hero .stage--hero { --mm: clamp(0.28px, 0.08vw, 0.38px); gap: 4px; }
-  /* Ten characters a line on a phone: the size is set so the longer line always fits. */
-  .mission-title { font-size: min(34px, calc((100vw - 2 * var(--pad-x)) / 10.9)); letter-spacing: 0.04em; line-height: 1.5; }
+  /* Twelve characters a line on a phone: the size is set so the longer line always fits. */
+  .mission-title { font-size: min(32px, calc((100vw - 2 * var(--pad-x)) / 12.9)); letter-spacing: 0.04em; line-height: 1.5; }
   .mission-title [lang='en'] { font-size: min(34px, calc((100vw - 2 * var(--pad-x)) / 9.4)); line-height: 1.18; }
   .hero-words { padding-top: clamp(96px, 17svh, 160px); }
   .band--resonance { padding-top: 32px; }

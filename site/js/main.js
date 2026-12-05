@@ -27,13 +27,13 @@ const still = () => reducedMotion.matches;
 const META = {
   zh: {
     title: '陳念誠 — Nian-Cheng Chen',
-    description: '每天練習清明與溫柔，讓善意一路回響下去。',
+    description: '在日常裡練習智慧與慈悲，讓這份力量傳遞給更多人。',
     toggle: '語言：中文。切換為英文 Switch to English',
     links: '聯絡與社群',
   },
   en: {
     title: 'Nian-Cheng Chen — 陳念誠',
-    description: 'Practice clarity and kindness every day, and let them echo on.',
+    description: 'Practice wisdom and compassion in daily life, and share that strength with more people.',
     toggle: 'Language: English. Switch to Chinese 切換為中文',
     links: 'Contact and social links',
   },
