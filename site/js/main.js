@@ -1,5 +1,5 @@
 /**
- * 念誠's page: two bands on one sheet of paper (the mission, then Resonance) and a foot.
+ * 念誠's page: the mission over a crumpled paper ball that opens into the Paper Pals (unfold.js, three.js), then Resonance on its warm paper, and a foot.
  *
  * Everything here is the 共振 Resonance site's own language, by way of the team's business card
  * (Resonance-Business-Card): blobs.js is its port of the hero's metaball blobs, puppet.js + cast.js +
@@ -11,9 +11,7 @@ import { CAST } from './cast.js';
 import { puppetEl, reach, mmPerUnit } from './puppet.js';
 import {
   organicButton,
-  organicBare,
   organicLink,
-  globeIcon,
   arrowUpRightIcon,
   wavyLine,
   makePrng,
@@ -29,15 +27,15 @@ const still = () => reducedMotion.matches;
 const META = {
   zh: {
     title: '陳念誠 — Nian-Cheng Chen',
-    description: '結合資訊科技與商業，打造讓世界更溫暖的產品。',
-    toggle: 'Switch to English',
-    socials: '社群連結',
+    description: '每天練習清明與溫柔，讓善意一路回響下去。',
+    toggle: '語言：中文。切換為英文 Switch to English',
+    links: '聯絡與社群',
   },
   en: {
     title: 'Nian-Cheng Chen — 陳念誠',
-    description: 'Blending technology and business to build products that make the world a little warmer.',
-    toggle: '切換為中文',
-    socials: 'Social links',
+    description: 'Practice clarity and kindness every day, and let them echo on.',
+    toggle: 'Language: English. Switch to Chinese 切換為中文',
+    links: 'Contact and social links',
   },
 };
 
@@ -51,13 +49,11 @@ function applyLang(lang) {
   document.title = m.title;
   document.querySelector('meta[name="description"]')?.setAttribute('content', m.description);
   document.getElementById('lang').setAttribute('aria-label', m.toggle);
-  document.querySelector('.socials')?.setAttribute('aria-label', m.socials);
+  document.querySelector('.foot-links')?.setAttribute('aria-label', m.links);
 }
 
 function setupLang() {
   const button = document.getElementById('lang');
-  document.getElementById('lang-globe').innerHTML = globeIcon();
-  organicBare(button);
   applyLang(langOf());
   button.addEventListener('click', () => {
     const next = langOf() === 'zh' ? 'en' : 'zh';
@@ -119,6 +115,13 @@ const ICONS = {
         '<path d="M4.1,7.1 C6.9,9.4 9.4,11.5 12.0,12.9 C14.6,11.4 17.2,9.4 19.9,7.0"/>',
     ),
 };
+
+// The blog: an open notebook, in the same pen.
+ICONS.blog = () =>
+  stroked(
+    '<path d="M12,6.6 C9.6,5.2 6.6,4.8 3.6,5.3 C3.5,9.4 3.5,13.5 3.7,17.6 C6.6,17.1 9.6,17.5 12,18.9 C14.4,17.5 17.4,17.1 20.3,17.6 C20.5,13.5 20.5,9.4 20.4,5.3 C17.4,4.8 14.4,5.2 12,6.6 Z"/>' +
+      '<path d="M12,6.8 C12.1,10.8 12.1,14.8 12,18.6"/>',
+  );
 
 function setupIcons() {
   for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = ICONS[el.dataset.icon]?.() ?? '';
@@ -212,8 +215,8 @@ const POSES = {
   'hello-left': { arms: { l: 215 }, wave: { arm: 'l', to: 245 }, tilt: -4, face: [-10, 0] },
   'hello-right': { arms: { r: -35 }, wave: { arm: 'r', to: -65 }, tilt: 4, face: [10, 0] },
 };
-/** How tall 摺摺 would stand on each stage (rig mm; the stage's --mm makes them CSS px). */
-const STAGE_HEIGHT = { mission: 360, meet: 300 };
+/** How tall 摺摺 would stand on the stage (rig mm; the stage's --mm makes them CSS px). */
+const STAGE_HEIGHT = { meet: 300 };
 
 /**
  * One puppet in its own box, cropped to what it draws (its arms at both ends of the wave), its ground at the
@@ -251,7 +254,7 @@ function hello(stage) {
 function setupPals() {
   let delay = 0;
   for (const stage of document.querySelectorAll('.stage')) {
-    const height = stage.classList.contains('stage--mission') ? STAGE_HEIGHT.mission : STAGE_HEIGHT.meet;
+    const height = STAGE_HEIGHT.meet;
     for (const box of stage.querySelectorAll('.pal')) {
       mountPal(box, height, delay);
       delay += 1.7;
@@ -296,30 +299,11 @@ const INKS = {
 const PAPER = 'oklch(96.5% 0.015 75)';
 
 /**
- * Where each band's blobs rest, as fractions of the band (x, y) and of its scale (R), for a wide window and a
+ * Where the band's blobs rest, as fractions of the band (x, y) and of its scale (R), for a wide window and a
  * narrow one; `drift` is the way each strays before coming back. One small visitor comes in and melts into
- * its host, as on the landing hero. A y past 1 (or below 0) reaches into the next band: they share one canvas.
+ * its host, as on the landing hero. (The mission above has its own 3D paper scene: see unfold.js.)
  */
 const SCENES = {
-  mission: {
-    wide: {
-      blobs: [
-        // Up and to the right of 摺摺, touching only its shoulder: behind it, not round it.
-        { x: 0.93, y: 0.22, R: 0.15, color: INKS.peach, alpha: 0.78, seed: 11, drift: [-0.5, 0.4] },
-        // Down in the seam, under the socials rather than behind them.
-        { x: -0.03, y: 1.04, R: 0.14, color: INKS.lavender, alpha: 0.7, seed: 23, drift: [0.7, -0.3] },
-        { x: 0.47, y: 0.06, R: 0.07, color: INKS.yellow, alpha: 0.75, seed: 5, drift: [-0.4, 0.6] },
-      ],
-      visitor: { from: [1.02, 0.08], host: 0, R: 0.075, color: INKS.sage, alpha: 0.8, seed: 41 },
-    },
-    narrow: {
-      blobs: [
-        { x: 1.0, y: 0.03, R: 0.34, color: INKS.peach, alpha: 0.85, seed: 11, drift: [-0.5, 0.5] },
-        { x: -0.06, y: 1.04, R: 0.3, color: INKS.lavender, alpha: 0.7, seed: 23, drift: [0.6, -0.4] },
-      ],
-      visitor: { from: [0.15, 0.04], host: 0, R: 0.17, color: INKS.sage, alpha: 0.8, seed: 41 },
-    },
-  },
   resonance: {
     wide: {
       blobs: [
@@ -435,7 +419,8 @@ function setupBlobs() {
   const measure = () => {
     boxes = bands.map((band) => ({
       scene: SCENES[band.dataset.scene][band.offsetWidth < 720 ? 'narrow' : 'wide'],
-      top: band.offsetTop,
+      // The layer lives inside the Resonance band; a band it isn't in is placed by its offset.
+      top: band.contains(host) ? 0 : band.offsetTop,
       w: band.offsetWidth,
       h: band.offsetHeight,
     }));
@@ -487,7 +472,7 @@ function setupBlobs() {
   const resize = new ResizeObserver(fit);
   resize.observe(host);
   for (const band of bands) resize.observe(band);
-  // Only while the sheet is on screen: the time runs on from where it was when it comes back.
+  // Only while the band is on screen: the time runs on from where it was when it comes back.
   new IntersectionObserver((entries) => {
     visible = entries.some((e) => e.isIntersecting);
     if (visible) play();
@@ -500,10 +485,97 @@ function setupBlobs() {
   });
 }
 
+// ── the hero: the mission over the paper world ──────────────────────────
+
+/**
+ * The stage stays put while the tall hero scrolls by; how far through it we are is all the 3D scene is told.
+ * The sentence lifts away over the first part of it. The scene itself (three.js, ~170 kB gzipped) loads after
+ * the page is up: the sentence never waits for it, and if WebGL isn't there the hero is cream paper with soft
+ * pastel light, drawn in CSS.
+ */
+function setupHero() {
+  const hero = document.querySelector('.hero');
+  const host = hero?.querySelector('[data-unfold]');
+  if (!hero || !host) return;
+  const words = hero.querySelector('.hero-words');
+  let scene = null;
+  let progress = 0;
+  const measure = () => {
+    const r = hero.getBoundingClientRect();
+    const run = Math.max(1, r.height - innerHeight);
+    progress = Math.min(1, Math.max(0, -r.top / run));
+  };
+  const apply = () => {
+    measure();
+    // The words step aside as the ball starts to open.
+    const t = still() ? 0 : Math.min(1, Math.max(0, (progress - 0.03) / 0.22));
+    const e = t * t * (3 - 2 * t);
+    words.style.setProperty('--lift', e.toFixed(4));
+    scene?.setProgress(progress);
+  };
+  let ticking = false;
+  const onScroll = () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      ticking = false;
+      apply();
+    });
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll, { passive: true });
+  apply();
+
+  // No WebGL (or it was lost): the three pals stand on the cream as flat paper, as on the rest of the page.
+  const fallback = () => {
+    if (hero.hasAttribute('data-fallback')) return;
+    hero.setAttribute('data-fallback', '');
+    const stage = document.createElement('div');
+    stage.className = 'stage stage--hero';
+    let delay = 0.4;
+    for (const [slug, pose] of [
+      ['tag', 'hello-right'],
+      ['tuck', 'hello-right'],
+      ['card', 'hello-left'],
+    ]) {
+      const box = document.createElement('div');
+      box.className = 'pal';
+      box.dataset.pal = slug;
+      box.dataset.pose = pose;
+      stage.append(box);
+      mountPal(box, STAGE_HEIGHT.meet, delay);
+      delay += 1.3;
+      if (!still()) box.setAttribute('data-live', '');
+    }
+    host.replaceChildren(stage);
+    setTimeout(() => hello(stage), 900);
+  };
+  const load = () =>
+    import('./unfold.js')
+      .then(({ startUnfold }) => {
+        scene = startUnfold(host, {
+          still: still(),
+          onReady: () => host.setAttribute('data-ready', ''),
+        });
+        if (!scene) return fallback();
+        scene.setProgress(progress);
+        host.addEventListener('unfold:lost', fallback);
+        reducedMotion.addEventListener('change', () => {
+          scene.setStill(still());
+          apply();
+        });
+      })
+      .catch(fallback);
+  // After the first paint, and out of the way of the fonts and the page's own set-up.
+  if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 600 });
+  else setTimeout(load, 120);
+}
+
 // ── go ──────────────────────────────────────────────────────────────────
 
 document.getElementById('year').textContent = String(new Date().getFullYear());
 setupLang();
+setupHero();
 setupIcons();
 setupHandDrawn();
 setupPals();

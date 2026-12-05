@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>陳念誠 — Nian-Cheng Chen</title>
-<meta name="description" content="結合資訊科技與商業，打造讓世界更溫暖的產品。">
+<meta name="description" content="每天練習清明與溫柔，讓善意一路回響下去。">
 <meta name="author" content="陳念誠 Nian-Cheng Chen">
 <meta name="theme-color" content="#f6efe6">
 <!-- Shared links: one card for both languages (crawlers don't run the language switch). The ?v= makes
@@ -12,23 +12,23 @@
 <meta property="og:type" content="profile">
 <meta property="og:site_name" content="陳念誠 Nian-Cheng Chen">
 <meta property="og:title" content="陳念誠 — Nian-Cheng Chen">
-<meta property="og:description" content="結合資訊科技與商業，打造讓世界更溫暖的產品。Blending technology and business to build products that make the world a little warmer.">
+<meta property="og:description" content="每天練習清明與溫柔，讓善意一路回響下去。 Practice clarity and kindness every day, and let them echo on.">
 <meta property="og:url" content="https://ncchen99.github.io/">
 <meta property="og:locale" content="zh_TW">
 <meta property="og:locale:alternate" content="en_US">
-<meta property="og:image" content="https://ncchen99.github.io/og.jpg?v=2">
+<meta property="og:image" content="https://ncchen99.github.io/og.jpg?v=4">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="摺摺揮著手，旁邊寫著陳念誠的使命：結合資訊科技與商業，打造讓世界更溫暖的產品。">
+<meta property="og:image:alt" content="米白紙面上站著三個紙做的小人：綠色圓圓的摺摺在揮手，旁邊是藍色細長的牽牽和紫色寬寬的聆聆；上方寫著陳念誠的使命：每天練習清明與溫柔，讓善意一路回響下去。">
 <meta property="profile:first_name" content="念誠">
 <meta property="profile:last_name" content="陳">
 <meta property="profile:username" content="ncchen99">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="陳念誠 — Nian-Cheng Chen">
-<meta name="twitter:description" content="結合資訊科技與商業，打造讓世界更溫暖的產品。">
-<meta name="twitter:image" content="https://ncchen99.github.io/og.jpg?v=2">
-<meta name="twitter:image:alt" content="摺摺揮著手，旁邊寫著陳念誠的使命：結合資訊科技與商業，打造讓世界更溫暖的產品。">
+<meta name="twitter:description" content="每天練習清明與溫柔，讓善意一路回響下去。">
+<meta name="twitter:image" content="https://ncchen99.github.io/og.jpg?v=4">
+<meta name="twitter:image:alt" content="米白紙面上站著三個紙做的小人：綠色圓圓的摺摺在揮手，旁邊是藍色細長的牽牽和紫色寬寬的聆聆；上方寫著陳念誠的使命：每天練習清明與溫柔，讓善意一路回響下去。">
 <link rel="canonical" href="https://ncchen99.github.io/">
 <link rel="alternate" hreflang="zh-Hant" href="https://ncchen99.github.io/?lang=zh">
 <link rel="alternate" hreflang="en" href="https://ncchen99.github.io/?lang=en">
@@ -46,8 +46,10 @@
   "alternateName": "Nian-Cheng Chen",
   "url": "https://ncchen99.github.io/",
   "image": "https://ncchen99.github.io/icon-512.png",
-  "description": "結合資訊科技與商業，打造讓世界更溫暖的產品。",
+  "description": "每天練習清明與溫柔，讓善意一路回響下去。",
   "sameAs": [
+    "https://resonance.channel/zh-TW/u/%E5%BF%B5%E8%AA%A0",
+    "https://ncchen99.github.io/blog/",
     "https://github.com/ncchen99",
     "https://www.instagram.com/ncchen.foss/",
     "https://www.facebook.com/ncchen99"
@@ -79,6 +81,9 @@
 <link rel="stylesheet" href="css/organic.css">
 <link rel="stylesheet" href="css/site.css">
 <link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/unfold.js">
+<link rel="modulepreload" href="js/vendor/three.module.min.js">
+<link rel="modulepreload" href="js/vendor/three.core.min.js">
 <link rel="modulepreload" href="js/blobs.js">
 <link rel="modulepreload" href="js/organic.js">
 <link rel="modulepreload" href="js/puppet.js">
@@ -88,50 +93,32 @@
 <a class="skip" href="#mission"><span data-l="zh">跳到內容</span><span data-l="en">Skip to content</span></a>
 
 <header class="top">
-  <a class="wordmark" href="#mission" aria-label="陳念誠 Nian-Cheng Chen">
-    <span data-l="zh">陳念誠</span><span data-l="en">Nian-Cheng Chen</span>
-  </a>
   <button class="lang" id="lang" type="button">
-    <span class="lang-globe" id="lang-globe" aria-hidden="true"></span>
-    <span data-l="zh" lang="en">English</span><span data-l="en" lang="zh-Hant">中文</span>
+    <span class="lang-opt" data-on="zh" lang="zh-Hant">中</span><span class="lang-sep" aria-hidden="true"></span><span class="lang-opt" data-on="en" lang="en">EN</span>
   </button>
 </header>
 
 <main>
-  <!-- One sheet of paper under both bands: the blobs drift across where one band meets the next, never cut at it. -->
-  <div class="blobs" data-blobs aria-hidden="true"></div>
-
-  <!-- ── 1. The mission ──────────────────────────────────────────────── -->
-  <section class="band band--mission" id="mission" data-scene="mission" aria-labelledby="mission-title">
-    <div class="wrap mission">
-      <div class="mission-words">
-        <p class="kicker"><span data-l="zh">我的使命</span><span data-l="en">My mission</span></p>
+  <!-- ── 1. The mission, over a crumpled ball of paper that opens into the Paper Pals (js/unfold.js) ──
+       A tall band with a stage that stays put while it scrolls by: scrolling only sets where the story is
+       (the ball opens into Tuck, a ring wakes Twine and Nod), and the stage ends on the plain cream of the
+       next band, where the two of them are waiting. -->
+  <section class="hero" id="mission" aria-labelledby="mission-title">
+    <div class="hero-stage">
+      <div class="unfold" data-unfold aria-hidden="true"></div>
+      <div class="hero-words">
         <h1 class="mission-title" id="mission-title">
-          <span data-l="zh">結合資訊科技與商業，<br>打造讓世界<span class="pen-mark" data-pen="7">更溫暖</span>的產品</span>
-          <span data-l="en" lang="en">Blending technology and business to build products that make the world a little <span class="pen-mark" data-pen="7">warmer</span></span>
+          <span data-l="zh"><span class="line">每天練習清明與溫柔，</span><span class="line">讓善意一路<span class="pen-mark" data-pen="7">回響</span>下去。</span></span>
+          <span data-l="en" lang="en"><span class="line">Practice clarity and kindness</span> <span class="line">every day, and let them <span class="pen-mark" data-pen="7">echo on</span>.</span></span>
         </h1>
-        <p class="motto" lang="en">Let lives influence lives.</p>
-        <ul class="socials" aria-label="社群連結">
-          <li>
-            <a data-l="zh" href="https://resonance.channel/zh-TW/u/%E5%BF%B5%E8%AA%A0" target="_blank" rel="noopener" aria-label="共振 Resonance" title="共振 Resonance"><span class="icon" data-icon="resonance"></span></a>
-            <a data-l="en" href="https://resonance.channel/en/u/%E5%BF%B5%E8%AA%A0" target="_blank" rel="noopener" aria-label="Resonance" title="Resonance"><span class="icon" data-icon="resonance"></span></a>
-          </li>
-          <li><a href="https://github.com/ncchen99" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><span class="icon" data-icon="github"></span></a></li>
-          <li><a href="https://www.instagram.com/ncchen.foss/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram"><span class="icon" data-icon="instagram"></span></a></li>
-          <li><a href="https://www.facebook.com/ncchen99" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook"><span class="icon" data-icon="facebook"></span></a></li>
-          <li><a href="mailto:ncchen99@gmail.com" aria-label="Email" title="ncchen99@gmail.com"><span class="icon" data-icon="mail"></span></a></li>
-        </ul>
-      </div>
-      <!-- 摺摺 Tuck, who wears 念誠's colours on the Resonance cards -->
-      <div class="stage stage--mission" aria-hidden="true">
-        <div class="pal" data-pal="tuck" data-pose="hello-left"></div>
-        <span class="ground" data-ground="11"></span>
       </div>
     </div>
   </section>
 
+  <!-- The Resonance band keeps its own sheet of paper and its drifting blobs. -->
   <!-- ── 2. Resonance ─────────────────────────────────────────────────── -->
   <section class="band band--resonance" id="resonance" data-scene="resonance" aria-labelledby="resonance-title">
+    <div class="blobs" data-blobs aria-hidden="true"></div>
     <div class="wrap resonance">
       <p class="brand">
         <span class="brand-mark" data-icon="resonance-mark" aria-hidden="true"></span>
@@ -178,13 +165,23 @@
 <footer class="band band--foot">
   <svg class="edge" data-edge="9" aria-hidden="true" focusable="false"></svg>
   <div class="wrap foot">
+    <p class="foot-name">
+      <span data-l="zh"><span class="foot-name-main">陳念誠</span><span class="foot-name-alt" lang="en">Nian-Cheng Chen</span></span>
+      <span data-l="en" lang="en"><span class="foot-name-main">Nian-Cheng Chen</span><span class="foot-name-alt" lang="zh-Hant">陳念誠</span></span>
+    </p>
     <p class="foot-motto"><span data-l="zh">很期待收到你的訊息</span><span data-l="en" lang="en">I’d love to hear from you</span></p>
-    <nav class="foot-links" aria-label="Contact">
-      <a class="pen-link" href="mailto:ncchen99@gmail.com">ncchen99@gmail.com</a>
-      <a class="pen-link" href="https://github.com/ncchen99" target="_blank" rel="noopener">GitHub</a>
-      <a class="pen-link" href="https://ncchen99.github.io/blog/">Blog</a>
-    </nav>
-    <p class="copy">© <span id="year">2026</span> <span data-l="zh">陳念誠 · Nian-Cheng Chen</span><span data-l="en">Nian-Cheng Chen · 陳念誠</span></p>
+    <ul class="foot-links" aria-label="Links">
+      <li>
+        <a data-l="zh" href="https://resonance.channel/zh-TW/u/%E5%BF%B5%E8%AA%A0" target="_blank" rel="noopener"><span class="icon" data-icon="resonance"></span><span>共振</span></a>
+        <a data-l="en" href="https://resonance.channel/en/u/%E5%BF%B5%E8%AA%A0" target="_blank" rel="noopener"><span class="icon" data-icon="resonance"></span><span>Resonance</span></a>
+      </li>
+      <li><a href="https://github.com/ncchen99" target="_blank" rel="noopener"><span class="icon" data-icon="github"></span><span>GitHub</span></a></li>
+      <li><a href="https://www.instagram.com/ncchen.foss/" target="_blank" rel="noopener"><span class="icon" data-icon="instagram"></span><span>Instagram</span></a></li>
+      <li><a href="https://www.facebook.com/ncchen99" target="_blank" rel="noopener"><span class="icon" data-icon="facebook"></span><span>Facebook</span></a></li>
+      <li><a href="https://ncchen99.github.io/blog/"><span class="icon" data-icon="blog"></span><span data-l="zh">部落格</span><span data-l="en">Blog</span></a></li>
+      <li><a href="mailto:ncchen99@gmail.com"><span class="icon" data-icon="mail"></span><span>ncchen99@gmail.com</span></a></li>
+    </ul>
+    <p class="copy">© <span id="year">2026</span> <span data-l="zh">陳念誠</span><span data-l="en">Nian-Cheng Chen</span> · <span lang="en">Let lives influence lives.</span></p>
   </div>
 </footer>
 

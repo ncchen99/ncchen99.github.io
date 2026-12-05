@@ -1,7 +1,7 @@
 /* 念誠's page, in the 共振 Resonance site's language: warm paper, one ink, soft drifting blobs, the
-   Paper Pals, hand-drawn edges and rules. Flat — no shadows anywhere. The mission and Resonance share one
-   sheet of paper (their blobs drift across where one meets the other); only the dark foot rises over it on
-   its wavy edge. The palette is the Resonance repo's src/styles/tokens.css. */
+   Paper Pals, hand-drawn edges and rules. The mission sits alone over a paper world in 3D (js/unfold.js)
+   whose paper turns, as you scroll, into the very cream the Resonance band is printed on; only the dark
+   foot rises over it on its wavy edge. The palette is the Resonance repo's src/styles/tokens.css. */
 :root {
   --cream: oklch(96.5% 0.015 75);
   --cream-dark: oklch(93% 0.018 75);
@@ -84,50 +84,63 @@ a { color: inherit; }
   padding-inline: var(--pad-x);
 }
 
-/* ── the bar ─────────────────────────────────────────────────────────── */
+/* ── the bar: only the language now ─────────────────────────────────── */
 .top {
   position: absolute;
   inset: 0 0 auto;
   z-index: 10;
-  max-width: var(--max-w);
-  margin: 0 auto;
-  padding: max(18px, env(safe-area-inset-top, 0px)) var(--pad-x) 0;
+  padding: max(14px, env(safe-area-inset-top, 0px)) max(var(--pad-x), env(safe-area-inset-right, 0px)) 0 var(--pad-x);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  justify-content: flex-end;
+  pointer-events: none;
 }
-.wordmark {
-  font-family: var(--font-serif-zh);
-  font-weight: 700;
-  font-size: 20px;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  text-decoration: none;
-  white-space: nowrap;
-}
-html[data-lang='en'] .wordmark { font-family: var(--font-display); letter-spacing: -0.01em; font-size: 21px; }
+/* 中 / EN: the language that shows is in ink, the other one waits in soft ink; a pen stroke between them. */
 .lang {
+  pointer-events: auto;
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  min-height: 44px;
+  margin-right: -10px;
+  padding: 8px 10px;
   border: 0;
-  background: none;
   border-radius: 10px;
-  padding: 10px 12px;
-  margin-right: -12px;
+  background: none;
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   line-height: 1;
   cursor: pointer;
+  color: var(--ink-soft);
 }
-.lang-globe, .lang-globe svg { display: block; width: 18px; height: 18px; }
+.lang-opt { position: relative; padding-block: 4px; transition: color 0.3s var(--ease-out); }
+.lang-opt[lang='zh-Hant'] { font-family: var(--font-serif-zh); font-size: 15px; letter-spacing: 0; }
+.lang-sep { width: 1.5px; height: 14px; border-radius: 1px; background: currentColor; opacity: 0.45; rotate: 14deg; }
+html:not([data-lang='en']) .lang-opt[data-on='zh'],
+html[data-lang='en'] .lang-opt[data-on='en'] { color: var(--ink); }
+/* The one showing is underlined by a short pen tick. */
+.lang-opt::after {
+  content: '';
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--terracotta);
+  scale: 0 1;
+  transition: scale 0.35s var(--ease-out);
+}
+html:not([data-lang='en']) .lang-opt[data-on='zh']::after,
+html[data-lang='en'] .lang-opt[data-on='en']::after { scale: 1 1; }
+.lang:hover .lang-opt { color: var(--ink); }
 
 /* ── bands ───────────────────────────────────────────────────────────── */
 main { position: relative; isolation: isolate; }
 .band { position: relative; isolation: isolate; }
-/* One blob layer under both bands, so a blob near where they meet is never cut at the seam. */
+/* The Resonance band's blobs, on a layer under its words (placed to stay clear of its top edge). */
 .blobs { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .blobs canvas { opacity: 0; transition: opacity 900ms ease-out; }
 .blobs[data-ready] canvas { opacity: 1; }
@@ -144,74 +157,68 @@ main { position: relative; isolation: isolate; }
 .band--foot { background: var(--night); color: var(--on-night); }
 .band--foot .edge { fill: var(--night); }
 
-/* ── 1. the mission ──────────────────────────────────────────────────── */
-.band--mission {
-  min-height: min(100svh, 980px);
+/* ── 1. the mission, over the paper world ────────────────────────────── */
+/* The hero is taller than the window; its stage stays put while it scrolls by, and scrolling only flies the
+   camera. svh, not vh: the stage doesn't jump when a phone's toolbar comes and goes. */
+.hero { position: relative; height: 240svh; background: var(--cream); }
+.hero-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
   display: grid;
-  align-items: center;
-  padding-block: clamp(96px, 14vh, 140px) clamp(72px, 10vh, 120px);
 }
-.mission {
+.unfold { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; }
+.unfold canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 900ms var(--ease-out); }
+.unfold[data-ready] canvas { opacity: 1; }
+/* No WebGL: the same cream with a little pastel light where the balls would be. */
+/* No WebGL: the three pals stand on the cream as flat paper, below the sentence. */
+.hero[data-fallback] { height: auto; }
+.hero[data-fallback] .hero-stage { position: relative; }
+.hero .stage--hero {
+  position: absolute;
+  inset: auto 0 clamp(40px, 10svh, 120px);
+  gap: clamp(10px, 2vw, 40px);
+  --mm: clamp(0.36px, 0.04vw + 0.3px, 0.62px);
+}
+.hero-words {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 1;
+  align-self: start;
   width: 100%;
-  display: grid;
-  /* 摺摺 gets a column its own width, and a wide gap keeps its waving hand well clear of the title. */
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: clamp(48px, 7vw, 120px);
-}
-.kicker {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--accent-ink);
-  margin-bottom: clamp(18px, 2.4vw, 28px);
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: clamp(120px, 24svh, 260px) var(--pad-x) 0;
+  pointer-events: none;
+  /* Scrolling lifts the sentence up and away (main.js sets --lift from 0 to 1). */
+  opacity: calc(1 - var(--lift, 0));
+  translate: 0 calc(var(--lift, 0) * -9svh);
+  filter: blur(calc(var(--lift, 0) * 6px));
 }
 .mission-title {
   font-family: var(--font-serif-zh);
-  font-weight: 700;
-  font-size: clamp(30px, 3.6vw, 52px);
-  line-height: 1.36;
-  letter-spacing: 0.02em;
+  font-weight: 600;
+  font-size: clamp(34px, 4.6vw, 74px);
+  line-height: 1.42;
+  letter-spacing: 0.06em;
 }
-/* Chinese breaks only at its comma, never inside a word: on a phone the size is set so the longer half
-   (11 characters) always fits the column. */
-.mission-title [data-l='zh'] { word-break: keep-all; }
+.mission-title .line { display: block; white-space: nowrap; }
 .mission-title [lang='en'] {
   display: block;
+  max-width: 15.5em;
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 0.94em;
-  line-height: 1.14;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  font-size: 0.92em;
+  line-height: 1.16;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
-.motto {
-  margin-top: clamp(20px, 2.6vw, 32px);
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: clamp(18px, 1.7vw, 22px);
-  color: var(--ink-soft);
-}
-.socials {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: clamp(28px, 3.6vw, 44px) 0 0 -12px;
-  padding: 0;
-  list-style: none;
-}
-.socials li { display: contents; }
-.socials a {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  color: var(--ink-soft);
-  transition: color 0.3s var(--ease-out);
-}
-.socials a:hover, .socials a:focus-visible { color: var(--accent-ink); }
-.icon, .icon svg { display: block; width: 24px; height: 24px; }
+.mission-title [lang='en'] .line { display: inline; white-space: normal; }
+/* The sentence arrives a breath after the page: one line, then the other. */
+.mission-title .line { animation: line-in 1400ms var(--ease-out) both; }
+.mission-title .line + .line { animation-delay: 260ms; }
+@keyframes line-in { from { opacity: 0; translate: 0 0.35em; filter: blur(4px); } to { opacity: 1; translate: 0 0; filter: blur(0); } }
 
 /* The pen's mark under a word: a wavy terracotta stroke, drawn in once the page has loaded. */
 .pen-mark { position: relative; white-space: nowrap; }
@@ -265,15 +272,9 @@ main { position: relative; isolation: isolate; }
 .pal[data-hello] .pup__wave { animation: wave 0.62s ease-in-out 6 alternate both; }
 @keyframes wave { from { transform: rotate(var(--from)); } to { transform: rotate(var(--to)); } }
 
-.stage--mission {
-  /* A little smaller than the pals further down: here it shares the row with the title. */
-  --mm: clamp(0.56px, 0.04vw + 0.25px, 0.82px);
-  min-height: calc(var(--mm) * 470);
-  margin-bottom: 6px;
-}
 
 /* ── 2. Resonance ────────────────────────────────────────────────────── */
-.band--resonance { padding-block: clamp(72px, 9vw, 128px) clamp(64px, 8vw, 112px); }
+.band--resonance { padding-block: clamp(40px, 6vw, 96px) clamp(64px, 8vw, 112px); background: var(--cream); }
 .resonance {
   display: grid;
   /* The pals get a column their own width, as 摺摺 does above: never spilling past the page or onto the lead. */
@@ -371,14 +372,45 @@ html[data-lang='en'] .why { font-family: var(--font-display); font-size: 18px; l
 .visit:hover .arrow { transform: translate(2px, -2px); }
 .stores { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 15px; color: var(--ink-soft); }
 
-/* ── the foot ────────────────────────────────────────────────────────── */
-.band--foot { padding-block: clamp(48px, 6vw, 72px) max(32px, env(safe-area-inset-bottom, 0px)); }
-.foot { display: grid; justify-items: center; text-align: center; gap: 20px; }
-.foot-motto { font-family: var(--font-serif-zh); font-size: clamp(20px, 2vw, 26px); font-weight: 600; letter-spacing: 0.04em; }
-html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style: italic; font-weight: 500; letter-spacing: 0; }
-.foot-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 28px; font-size: 15px; }
-.band--foot .o-link { --o-link: var(--on-night); }
-.copy { font-size: 13px; color: var(--on-night-soft); letter-spacing: 0.04em; }
+/* ── the foot: the name, and every way to get in touch ───────────────  */
+.band--foot { padding-block: clamp(56px, 7vw, 96px) max(36px, env(safe-area-inset-bottom, 0px)); }
+.foot { display: grid; justify-items: center; text-align: center; gap: 14px; }
+.foot-name { display: grid; justify-items: center; line-height: 1.1; }
+.foot-name > span { display: grid; justify-items: center; gap: 10px; }
+.foot-name-main { font-family: var(--font-serif-zh); font-weight: 700; font-size: clamp(30px, 3.4vw, 44px); letter-spacing: 0.08em; }
+.foot-name [lang='en'] .foot-name-main { font-family: var(--font-display); letter-spacing: 0; }
+.foot-name-alt { font-size: 15px; letter-spacing: 0.12em; color: var(--on-night-soft); }
+.foot-name-alt[lang='en'] { font-family: var(--font-display); letter-spacing: 0.04em; }
+.foot-name-alt[lang='zh-Hant'] { font-family: var(--font-serif-zh); letter-spacing: 0.3em; }
+.foot-motto { margin-top: 10px; font-family: var(--font-serif-zh); font-size: clamp(17px, 1.6vw, 20px); font-weight: 500; letter-spacing: 0.04em; color: var(--on-night-soft); }
+html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style: italic; font-weight: 400; letter-spacing: 0; }
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 6px;
+  max-width: 980px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.foot-links li { display: contents; }
+.foot-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  font-size: 15px;
+  text-decoration: none;
+  color: var(--on-night);
+  transition: background-color 0.3s var(--ease-out);
+}
+.foot-links .icon, .foot-links .icon svg { width: 20px; height: 20px; color: var(--terracotta-light); }
+.foot-links a:hover, .foot-links a:focus-visible { background: oklch(100% 0 0 / 0.07); }
+.copy { margin-top: 18px; font-size: 13px; color: var(--on-night-soft); letter-spacing: 0.04em; }
+.copy [lang='en'] { font-family: var(--font-display); font-style: italic; letter-spacing: 0; }
 
 /* ── narrower windows ────────────────────────────────────────────────── */
 @media (max-width: 900px) {
@@ -393,12 +425,14 @@ html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style:
 }
 @media (max-width: 720px) {
   .stage { --mm: clamp(0.4px, 0.135vw, 0.56px); }
-  .mission-title { font-size: min(30px, calc((100vw - 2 * var(--pad-x)) / 11.5)); }
-  /* With one paper and no edge between them, the space is what tells the two bands apart. */
-  .band--mission { min-height: 0; align-items: start; padding-top: 76px; padding-bottom: 104px; }
-  .band--resonance { padding-top: 96px; }
-  .mission { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .stage--mission { order: -1; justify-self: end; margin-right: 4px; min-height: calc(var(--mm) * 380); }
+  .hero { height: 230svh; }
+  .hero .stage--hero { --mm: clamp(0.28px, 0.08vw, 0.38px); gap: 4px; }
+  /* Ten characters a line on a phone: the size is set so the longer line always fits. */
+  .mission-title { font-size: min(34px, calc((100vw - 2 * var(--pad-x)) / 10.9)); letter-spacing: 0.04em; line-height: 1.5; }
+  .mission-title [lang='en'] { font-size: min(34px, calc((100vw - 2 * var(--pad-x)) / 9.4)); line-height: 1.18; }
+  .hero-words { padding-top: clamp(96px, 17svh, 160px); }
+  .band--resonance { padding-top: 32px; }
+  .foot-links { gap: 2px; }
   .stage--meet { --mm: clamp(0.36px, 0.11vw, 0.46px); gap: 14px; margin-top: 32px; min-height: calc(var(--mm) * 470); }
   .resonance-body { margin-top: 40px; }
   .cta { align-items: stretch; }
@@ -408,6 +442,12 @@ html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style:
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .blobs canvas { transition: none; }
+  /* The calm state: one still frame, no flight, no tall scroll; the paper just meets the next band. */
+  .hero { height: auto; }
+  .hero-stage { position: relative; height: 100svh; }
+  .hero-stage::after { content: ''; position: absolute; inset: auto 0 0; height: 22svh; background: linear-gradient(transparent, var(--cream)); pointer-events: none; }
+  .mission-title .line { animation: none; }
+  .unfold canvas { transition: none; }
   .pal[data-loaded] { animation: none; }
   .pal .pup__eye-open, .pal .pup__eye-shut, .pal .pup__wave, .meet-waves path { animation: none !important; }
   .pen-mark[data-drawn] path { transition: none; }
