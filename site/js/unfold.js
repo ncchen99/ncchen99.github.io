@@ -2,10 +2,11 @@
  * 展開 Unfold: the hero's little paper story.
  *
  * A crumpled ball of paper drops onto a sheet of warm handmade paper, bounces, settles, and lies there breathing,
- * rocking now and then as if something inside wants out. Scrolling opens it: the sheet irons itself flat into
- * 摺摺 Tuck, legs swing down, arms open, the eyes blink awake, and Tuck hops and waves. The wave goes out across
- * the paper as a warm pen-drawn ring; it reaches two smaller balls, and each of them opens into its own Paper
- * Pal (牽牽 Twine, tall and slender; 聆聆 Nod, wide and warm). Every crumpled sheet was someone whole, many-sided
+ * rocking now and then as if something inside wants out. Then it opens on its own: the sheet irons itself flat into
+ * 摺摺 Tuck, legs swing down, arms open, the eyes blink awake, and Tuck hops and waves. The floor is still water
+ * in cream light: every landing and every hop sends out ripples drawn only with light and shade, and the others
+ * float on them. Tuck's wave goes out across the water; it reaches two smaller balls, and each of them opens into
+ * its own Paper Pal (牽牽 Twine, tall and slender; 聆聆 Nod, wide and warm). Every crumpled sheet was someone whole, many-sided
  * and unique. The camera ends front-on over plain cream paper, the same paper Page 2 is printed on, so the page
  * simply carries on to where Twine and Nod are waiting with 用故事回應故事.
  *
@@ -20,21 +21,34 @@ import * as THREE from './vendor/three.module.min.js';
 import { CAST } from './cast.js';
 
 const CREAM = '#faf2e9'; // --cream, the next band's paper
-const PEN = '#cf7650'; // the pen-mark stroke (terracotta toward its light)
-const GLOW = '#f6c9a6'; // --terracotta-light
+const GLOW = '#f6c9a6'; // --terracotta-light, the flush a pal gets when the wave wakes it
+const TAUPE = '#d9cbbb'; // the shaded side of a ripple: a warm grey, never orange
 
-/** The floor's landing ripples and the pen rings drawn on it. */
-const MAX_RIPPLES = 8;
-const MAX_RINGS = 6;
+/**
+ * The floor is still water under paper-cream light. A ripple is a short packet of crests and troughs travelling
+ * out from where something touched the surface; it only bends the light (the plane stays flat). The same list,
+ * with the same formula, is read on the CPU by sampleWave(), so the pals float on the very waves you see.
+ */
+const MAX_RIPPLES = 10;
 const RIP_SPEED = 1.35; // units / s
-const RIP_SIGMA = 0.2; // width of the crest
-const RIP_K = 7.0; // the small trough either side of it
+const RIP_SIGMA = 0.26; // width of the packet
+const RIP_K = 10.5; // its crests: wavelength 2π/k ≈ 0.6
+const RIP_DECAY = 1.0; // per second
+const BOB = 2.3; // how much of the water's rise a floating pal follows
+const TILT = 0.2; // and how much of its slope it leans with
 
 /** Each pal's paper, for the back of a cut-out and for the warmth it catches. */
 const PAPER = {
   tuck: '#bcd3b4',
   tag: '#b4d6e2',
   card: '#cfcaec',
+};
+
+/** The colour each pal lends the water under it, as a faint reflection (its body's pastel, a little deeper). */
+const REFLECT = {
+  tuck: '#8fb08a',
+  tag: '#86b9cf',
+  card: '#a7a1da',
 };
 
 /** Tuck stands this tall (world units, the ground to the top of its paper); the others keep the series' order. */
@@ -496,6 +510,7 @@ function buildPal(slug, tex, shared, seg, seed) {
     rho,
     height: (gy - top) * k,
     shadowW,
+    tintCol: new THREE.Color(REFLECT[slug]),
     legL,
     legR,
     armL,
@@ -514,6 +529,9 @@ function buildPal(slug, tex, shared, seg, seed) {
     drop: { y: 0, vy: 0, air: false, at: 0, bounces: 0 },
     squash: sp(1),
     hop: { y: 0, vy: 0 },
+    float: sp(0),
+    tiltX: sp(0),
+    tiltZ: sp(0),
     tumble: { x: sp(0), z: sp(0), spinX: 0, spinZ: 0 },
     rock: sp(0),
     peek: sp(0),
@@ -582,12 +600,12 @@ export function startUnfold(host, { still = false, onReady } = {}) {
   const floorU = {
     ...shared,
     uCream: { value: lin(CREAM) },
+    uTaupe: { value: lin(TAUPE) },
     uShadow: { value: Array.from({ length: 3 }, () => new THREE.Vector4()) },
     uShadowH: { value: Array.from({ length: 3 }, () => new THREE.Vector4()) },
-    uRing: { value: Array.from({ length: MAX_RINGS }, () => new THREE.Vector4(0, 0, 0, 0)) },
+    uTint: { value: Array.from({ length: 3 }, () => new THREE.Vector4()) },
     uRip: { value: Array.from({ length: MAX_RIPPLES }, () => new THREE.Vector4(0, 0, -99, 0)) },
-    uPen: { value: lin(PEN) },
-    uGlow: { value: lin(GLOW) },
+    uRipB: { value: Array.from({ length: MAX_RIPPLES }, () => new THREE.Vector4(RIP_SPEED, RIP_DECAY, 0, 0)) },
     uResY: { value: 1 },
   };
   const floorMat = new THREE.ShaderMaterial({
@@ -602,32 +620,40 @@ export function startUnfold(host, { still = false, onReady } = {}) {
     fragmentShader: /* glsl */ `
       ${GLSL_LIGHT}
       uniform vec3 uCream;
+      uniform vec3 uTaupe;
       uniform vec4 uShadow[3];  // x, z, radius, strength
-      uniform vec4 uShadowH[3]; // height, standing (0..1), _, _
-      uniform vec4 uRing[${MAX_RINGS}];    // x, z, radius, alpha
+      uniform vec4 uShadowH[3]; // height above the water, standing (0..1), cast length, body height
+      uniform vec4 uTint[3];    // the pal's own pastel (linear rgb), how much it shows
       uniform vec4 uRip[${MAX_RIPPLES}];   // x, z, t0, amplitude
-      uniform vec3 uPen;
-      uniform vec3 uGlow;
+      uniform vec4 uRipB[${MAX_RIPPLES}];  // speed, decay, _, _
       uniform float uResY;
       uniform float uTime;
       varying vec3 vWorld;
 
-      // A landing sends one clean crest out through the paper, with a shallow trough either side, fading as it
-      // goes: the height only bends the light (the sheet itself stays flat), so it reads as a soft wave in paper.
-      float ripples(vec2 p) {
-        float h = 0.0;
+      // The water: every ripple is a packet of crests (cos) under a gaussian envelope, travelling out at its own
+      // speed, thinning with distance and fading with age. Returns the height and its gradient, analytically.
+      vec3 water(vec2 p) {
+        vec3 hg = vec3(0.0);
         for (int i = 0; i < ${MAX_RIPPLES}; i++) {
           vec4 r = uRip[i];
+          vec4 rb = uRipB[i];
           float age = uTime - r.z;
-          if (r.w <= 0.0 || age < 0.0 || age > 4.0) continue;
-          float d = length(p - r.xy);
-          float u = d - age * ${RIP_SPEED.toFixed(3)};
-          if (abs(u) > 0.9) continue;
+          if (r.w <= 0.0 || age < 0.0 || age > 5.0) continue;
+          vec2 dv = p - r.xy;
+          float d = max(length(dv), 1e-3);
+          float u = d - age * rb.x;
+          if (abs(u) > ${(RIP_SIGMA * 3.2).toFixed(3)}) continue;
           float env = exp(-u * u / ${(2 * RIP_SIGMA * RIP_SIGMA).toFixed(4)});
-          float fade = exp(-age * 1.1) * smoothstep(0.0, 0.08, age);
-          h += r.w * fade * env * cos(u * ${RIP_K.toFixed(3)}) / (1.0 + 0.8 * d);
+          float fade = exp(-age * rb.y) * smoothstep(0.0, 0.1, age);
+          float att = 1.0 / (1.0 + 0.8 * d);
+          float c = cos(u * ${RIP_K.toFixed(3)});
+          float sn = sin(u * ${RIP_K.toFixed(3)});
+          float A = r.w * fade;
+          float hgt = A * env * c * att;
+          float dh = A * att * (env * (-u / ${(RIP_SIGMA * RIP_SIGMA).toFixed(4)}) * c - env * ${RIP_K.toFixed(3)} * sn) - hgt * 0.8 * att;
+          hg += vec3(hgt, dh * dv / d);
         }
-        return h;
+        return hg;
       }
 
       float capsule(vec2 p, vec2 a, vec2 b) {
@@ -639,57 +665,75 @@ export function startUnfold(host, { still = false, onReady } = {}) {
         vec2 p = vWorld.xz;
         vec4 f1 = texture2D(uFibre, p * 0.42);
         vec4 f2 = texture2D(uFibre, p * 0.11 + 0.37);
-        // Toward the bottom of the screen the paper goes plain, so it meets the next band without a seam.
-        float detail = smoothstep(0.0, 0.2, gl_FragCoord.y / uResY);
+        // Toward the bottom of the screen the surface goes plain, so it meets the next band without a seam.
+        float yS = gl_FragCoord.y / uResY;
+        float detail = smoothstep(0.0, 0.2, yS);
+        float calm = smoothstep(0.0, 0.14, yS);
         vec2 bump = ((f1.rg - 0.5) * 0.16 + (f2.rg - 0.5) * 0.08) * detail;
-        float e = 0.02;
-        float h0 = ripples(p);
-        vec2 slope = vec2(ripples(p + vec2(e, 0.0)) - h0, ripples(p + vec2(0.0, e)) - h0) / e;
-        vec3 n = normalize(vec3(bump.x - slope.x, 1.0, bump.y - slope.y));
+        vec3 wv = water(p) * calm;
+        vec2 slope = wv.yz;
+        vec3 n = normalize(vec3(bump.x, 1.0, bump.y));
         vec3 light = lightAt(n, 1.0) / lightAt(vec3(0.0, 1.0, 0.0), 1.0);
-        // The crest catches the low sun: a soft sheen on the side that faces it.
-        vec3 v = normalize(cameraPosition - vWorld);
-        float sheen = pow(max(dot(reflect(-uSun, n), v), 0.0), 24.0) * min(length(slope) * 6.0, 1.0);
-        light += uSunCol * sheen * 0.4;
         float mottle = 1.0 + ((f2.b - 0.5) * 0.05 + (f1.b - 0.5) * 0.035) * detail;
+        vec3 col = uCream * light * mottle;
+
+        // Shadows on water: they sit on the surface, so a passing wave bends them a little.
+        vec2 ps = p + slope * 0.09;
         float shade = 1.0;
         vec2 away = -normalize(uSun.xz);
+        vec3 tintSum = vec3(0.0);
+        float tintA = 0.0;
         for (int i = 0; i < 3; i++) {
           vec4 s = uShadow[i];
           if (s.w <= 0.0) continue;
           vec4 sh = uShadowH[i];
-          // The contact shadow: tight and dark on the paper, wide and faint from up in the air.
-          float lift = sh.x;
-          float r = s.z * (1.0 + lift * 0.9);
-          vec2 d = (p - s.xy) / vec2(r, r * 0.55);
-          float contact = 1.0 - smoothstep(0.15, 1.0, length(d));
-          shade -= 0.3 * s.w * contact / (1.0 + lift * 3.0);
-          // The long soft shadow of a standing pal, away from the low sun.
+          float lift = max(sh.x, 0.0);
+          // Contact: a tight, soft darkening where it touches the water, opening and fading as it lifts.
+          vec2 dc = (ps - s.xy) / (vec2(1.0, 0.6) * s.z * (0.55 + lift * 1.6));
+          float ao = exp(-dot(dc, dc) * 2.2);
+          shade -= 0.26 * s.w * ao / (1.0 + lift * 5.0);
+          // A wider penumbra around it.
+          vec2 dp = (ps - s.xy) / (vec2(1.0, 0.62) * s.z * (1.15 + lift * 1.2));
+          shade -= 0.08 * s.w * exp(-dot(dp, dp) * 1.6) / (1.0 + lift * 2.0);
+          // The cast shadow: short, soft, feathered, away from the sun.
           float len = sh.y * sh.z;
           if (len > 0.01) {
             vec2 b = s.xy + away * len;
-            float dist = capsule(p, s.xy, b);
-            float along = clamp(dot(p - s.xy, away) / len, 0.0, 1.0);
-            float w = s.z * mix(0.75, 1.1, along);
-            shade -= 0.13 * sh.y * (1.0 - smoothstep(w * 0.2, w, dist)) * (1.0 - along * 0.7);
+            float dist = capsule(ps, s.xy, b);
+            float along = clamp(dot(ps - s.xy, away) / len, 0.0, 1.0);
+            float w = s.z * mix(0.8, 1.25, along) * (1.0 + lift * 0.6);
+            shade -= 0.085 * sh.y * (1.0 - smoothstep(w * 0.05, w, dist)) * (1.0 - along * 0.85) / (1.0 + lift * 2.0);
+          }
+          // The reflection: a faint, blurred wash of its own colour on the water just in front of it (toward the
+          // eye), wobbling with the wave and gone as soon as it lifts off.
+          vec4 tn = uTint[i];
+          if (tn.w > 0.0) {
+            vec2 toEye = normalize(cameraPosition.xz - s.xy);
+            vec2 side = vec2(-toEye.y, toEye.x);
+            vec2 q = p + slope * 0.16 - s.xy;
+            float fwd = dot(q, toEye);
+            float lat = dot(q, side);
+            float depth = sh.w * 0.42;
+            float ry = (fwd - depth * 0.45) / max(depth * 0.62, 0.05);
+            float rx = lat / (s.z * 0.95);
+            float m = exp(-(rx * rx + ry * ry) * 1.3) * smoothstep(-0.25, 0.15, fwd);
+            m *= tn.w * exp(-lift * 7.0);
+            tintSum += tn.rgb * m;
+            tintA += m;
           }
         }
-        vec3 col = uCream * light * mottle * shade;
-        // The warm ring: a pen line drawn by hand, a soft glow around it, fading as it goes.
-        for (int i = 0; i < ${MAX_RINGS}; i++) {
-          vec4 rg = uRing[i];
-          if (rg.w <= 0.0) continue;
-          vec2 d = p - rg.xy;
-          float a = atan(d.y, d.x);
-          float wob = 0.035 * sin(a * 5.0 + rg.z * 2.3) + 0.022 * sin(a * 11.0 - rg.z * 1.7 + 1.3) + 0.012 * sin(a * 23.0 + 0.4);
-          float dist = abs(length(d) - rg.z - wob * min(rg.z, 1.0));
-          float pen = 1.0 - smoothstep(0.012, 0.03, dist);
-          // The line skips a little here and there, as a pen does.
-          pen *= 0.65 + 0.35 * smoothstep(-0.3, 0.6, sin(a * 7.0 + rg.z * 3.0));
-          float glow = exp(-dist * dist / 0.012);
-          col = mix(col, uGlow * light, glow * 0.32 * rg.w);
-          col = mix(col, uPen, pen * rg.w * 0.9);
-        }
+        col *= shade;
+        if (tintA > 0.0) col = mix(col, tintSum / tintA * light, min(tintA, 1.0) * 0.26 * detail);
+
+        // The ripples: the side of a crest that faces the sun brightens, with a crisp warm-white glint where it
+        // mirrors the sun to the eye; the side turned away sinks into a soft warm taupe. No painted line at all.
+        vec3 nw = normalize(vec3(-slope.x, 1.0, -slope.y));
+        float face = dot(nw, uSun) / uSun.y - 1.0;
+        col *= 1.0 + max(face, 0.0) * 0.55;
+        col = mix(col, uTaupe * light * mottle * shade, clamp(-face * 1.15, 0.0, 0.6));
+        vec3 v = normalize(cameraPosition - vWorld);
+        float glint = pow(max(dot(reflect(-uSun, nw), v), 0.0), 40.0) * min(length(slope) * 5.0, 1.0);
+        col += vec3(1.0, 0.95, 0.86) * glint * 0.22;
         gl_FragColor = vec4(finish(col, distance(cameraPosition, vWorld)), 1.0);
       }
     `,
@@ -806,18 +850,17 @@ export function startUnfold(host, { still = false, onReady } = {}) {
     for (const s of ['tag', 'card']) dists[s] = Math.hypot(byName[s].root.position.x - t0.x, byName[s].root.position.z - t0.z);
     ringMax = Math.max(dists.tag, dists.card) + 1.4;
     ringSpeed = ringMax / BEAT.ringFor;
-    // Tuck, open, sends the warm ring out across the paper.
+    // Tuck, open, sends a wave out across the water.
     if (now >= BEAT.ring && !story.rang) {
       story.rang = true;
-      addRing(t0.x, t0.z, { speed: ringSpeed, r0: 0.25, alpha: 0.95, life: BEAT.ringFor + 0.5, twice: true });
-      addRipple(t0.x, t0.z, 0.06);
+      addRipple(t0.x, t0.z, 0.085, { speed: ringSpeed, decay: 0.45, src: tuck });
       tuck.warm = 0.8;
     }
     for (const s of ['tag', 'card']) {
       const pal = byName[s];
-      const at = BEAT.ring + Math.max(0, dists[s] - 0.25) / ringSpeed;
+      const at = BEAT.ring + dists[s] / ringSpeed;
       pal.target = sstep(ramp(at + 0.05, at + 0.05 + BEAT.palOpenFor, now));
-      // The ring reaching it: a little hop and a flush of warmth, and it opens.
+      // The wave reaching it: a little hop and a flush of warmth, and it opens.
       if (now >= at && !pal.caught) {
         pal.caught = true;
         kick(pal, 2.1);
@@ -830,49 +873,63 @@ export function startUnfold(host, { still = false, onReady } = {}) {
     }
   }
 
-  // ── ripples and rings on the paper ──
+  // ── ripples on the water ──
   const ripples = [];
-  const ringList = [];
-  function addRipple(x, z, amp) {
-    ripples.push({ x, z, t0: now, amp });
+  /** A ripple from (x, z): amp is its height; src is the pal that made it, which does not float on its own wave. */
+  function addRipple(x, z, amp, o = {}) {
+    ripples.push({ x, z, t0: now, amp, speed: RIP_SPEED, decay: RIP_DECAY, src: null, ...o });
     if (ripples.length > MAX_RIPPLES) ripples.shift();
   }
-  function addRing(x, z, o = {}) {
-    ringList.push({ x, z, t0: now, speed: 0.8, r0: 0.15, alpha: 0.45, life: 2.4, twice: false, ...o });
+  /** The water's height and slope at (x, z), the same sum the floor shader draws. */
+  const wave = { height: 0, slopeX: 0, slopeZ: 0 };
+  const s2 = RIP_SIGMA * RIP_SIGMA;
+  function sampleWave(x, z, t, self) {
+    wave.height = wave.slopeX = wave.slopeZ = 0;
+    for (const r of ripples) {
+      const age = t - r.t0;
+      if (age < 0 || age > 5 || r.amp <= 0) continue;
+      // Its own ripple leaves from right under it: skip it, so a pal never floats on the wave it made.
+      const own = r.src !== self;
+      if (!own) continue;
+      const dx = x - r.x;
+      const dz = z - r.z;
+      const d = Math.max(Math.hypot(dx, dz), 1e-3);
+      const u = d - age * r.speed;
+      if (Math.abs(u) > RIP_SIGMA * 3.2) continue;
+      const env = Math.exp((-u * u) / (2 * s2));
+      const fade = Math.exp(-age * r.decay) * smooth(0, 0.1, age);
+      const att = 1 / (1 + 0.8 * d);
+      const c = Math.cos(u * RIP_K);
+      const A = r.amp * fade;
+      const hgt = A * env * c * att;
+      const dh = A * att * (env * (-u / s2) * c - env * RIP_K * Math.sin(u * RIP_K)) - hgt * 0.8 * att;
+      wave.height += hgt;
+      wave.slopeX += (dh * dx) / d;
+      wave.slopeZ += (dh * dz) / d;
+    }
+    return wave;
   }
-  function splash(pal, impact, ring) {
+  function splash(pal, impact) {
     const p = pal.root.position;
     const size = pal.rho / 0.2;
-    addRipple(p.x, p.z, Math.min(0.11, 0.014 + impact * 0.014) * size);
-    // The pen line rides on the crest, so the two read as one wave.
-    if (ring) addRing(p.x, p.z, { speed: RIP_SPEED * 0.97, r0: 0.02, alpha: Math.min(0.3, 0.06 + impact * 0.035), life: 2.0 });
+    addRipple(p.x, p.z, Math.min(0.075, 0.012 + impact * 0.011) * size, { src: pal });
   }
   function floorMarks() {
-    const R = floorU.uRing.value;
-    for (let i = ringList.length - 1; i >= 0; i--) if (now - ringList[i].t0 > ringList[i].life) ringList.splice(i, 1);
-    let k = 0;
-    for (let i = ringList.length - 1; i >= 0 && k < MAX_RINGS; i--) {
-      const r = ringList[i];
-      const age = now - r.t0;
-      const a = r.alpha * smooth(0, 0.12, age) * (1 - smooth(r.life * 0.45, r.life, age));
-      const rad = r.r0 + r.speed * age * (1 - (0.2 * age) / r.life);
-      R[k++].set(r.x, r.z, rad, a);
-      // A second, fainter line just behind the first, as a pen goes round twice.
-      if (r.twice && k < MAX_RINGS) R[k++].set(r.x, r.z, Math.max(0.01, r.r0 * 0.5 + rad * 0.8 - 0.1), a * 0.45);
-    }
-    for (; k < MAX_RINGS; k++) R[k].w = 0;
     const P = floorU.uRip.value;
+    const B = floorU.uRipB.value;
     for (let i = 0; i < MAX_RIPPLES; i++) {
       const r = ripples[i];
-      if (r) P[i].set(r.x, r.z, r.t0, r.amp);
-      else P[i].set(0, 0, -99, 0);
+      if (r) {
+        P[i].set(r.x, r.z, r.t0, r.amp);
+        B[i].set(r.speed, r.decay, 0, 0);
+      } else P[i].set(0, 0, -99, 0);
     }
     // Settled, now and then one of them sends out a small echo of its own: kindness, passed on.
     if (!still && settled && now > BEAT.echoesFrom && now > (floorMarks.next ?? 0)) {
       floorMarks.next = now + 4 + Math.random() * 3;
       const from = pals[Math.floor(Math.random() * pals.length)];
-      addRing(from.root.position.x, from.root.position.z, { speed: 0.7, r0: 0.35, alpha: 0.42, life: 3.2 });
-      from.warm = Math.max(from.warm, 0.6);
+      addRipple(from.root.position.x, from.root.position.z, 0.03, { speed: 1.0, decay: 0.55, src: from });
+      from.warm = Math.max(from.warm, 0.5);
     }
   }
 
@@ -919,8 +976,8 @@ export function startUnfold(host, { still = false, onReady } = {}) {
         d.y = 0;
         pal.squash.v -= Math.min(impact, 8) * 0.55;
         d.bounces++;
-        // The paper answers: a crest rolls out from where it hit, and a faint pen ring with the first one.
-        splash(pal, impact, d.bounces === 1);
+        // The water answers: a ripple rolls out from where it hit.
+        splash(pal, impact);
         if (d.bounces <= 2 && impact > 1.2) {
           d.vy = impact * (d.bounces === 1 ? 0.34 : 0.28);
           pal.tumble.spinX *= 0.45;
@@ -946,13 +1003,26 @@ export function startUnfold(host, { still = false, onReady } = {}) {
       pal.hop.y += pal.hop.vy * dt;
       if (pal.hop.y <= 0) {
         pal.squash.v -= Math.min(-pal.hop.vy, 6) * 0.45;
-        if (-pal.hop.vy > 1.6) splash(pal, -pal.hop.vy * 0.6, false);
+        if (-pal.hop.vy > 1.6) splash(pal, -pal.hop.vy * 0.6);
         pal.hop.y = 0;
         pal.hop.vy = 0;
       }
     }
     spring(pal.squash, 1, 16, 0.32, dt);
     spring(pal.rock, 0, 6, 0.25, dt);
+
+    // It floats: when a wave from someone else passes under it, it rises and sinks with the water, through a
+    // soft buoyant spring, and leans a touch with the slope. Only a little, a ball or a pal settled on water.
+    const wp0 = pal.root.position;
+    const wv = sampleWave(wp0.x, wp0.z, now, pal);
+    const waterH = wv.height;
+    spring(pal.float, waterH * BOB, 17, 0.55, dt);
+    const cy0 = Math.cos(pal.yaw.x);
+    const sy0 = Math.sin(pal.yaw.x);
+    const lx = wv.slopeX * cy0 - wv.slopeZ * sy0;
+    const lz = wv.slopeX * sy0 + wv.slopeZ * cy0;
+    spring(pal.tiltZ, Math.max(-0.06, Math.min(0.06, lx * TILT)), 12, 0.6, dt);
+    spring(pal.tiltX, Math.max(-0.06, Math.min(0.06, -lz * TILT)), 12, 0.6, dt);
 
     // While it is a ball and nobody is scrolling: it breathes, it stirs, a corner lifts and tucks back.
     const ball = 1 - smooth(0.0, 0.3, u);
@@ -997,15 +1067,15 @@ export function startUnfold(host, { still = false, onReady } = {}) {
     const sq = pal.squash.x;
     const sxz = 1 / Math.sqrt(Math.max(0.4, sq));
     const stand = legReach * legS - legPivotY;
-    const cy = Math.max(restH * sq, stand * mix(1, sq, 0.5)) + d.y + pal.hop.y;
+    const cy = Math.max(restH * sq, stand * mix(1, sq, 0.5)) + d.y + pal.hop.y + pal.float.x;
     pal.core.position.set(mix(0, pal.T.x, smooth(0.3, 0.9, u)), cy, 0);
     pal.core.scale.set(sxz * (1 + breath), sq * (1 + breath * 0.6), sxz * (1 + breath));
 
     // Orientation: tumbled as a ball, upright as a pal; it rocks, sways, and leans toward the pointer.
-    eTmp.set(pal.rest.x + pal.tumble.x.x, pal.rest.y, pal.rest.z + pal.tumble.z.x + pal.rock.x * 0.12);
+    eTmp.set(pal.rest.x + pal.tumble.x.x + pal.tiltX.x, pal.rest.y, pal.rest.z + pal.tumble.z.x + pal.rock.x * 0.12 + pal.tiltZ.x);
     qBall.setFromEuler(eTmp);
     const sway = Math.sin(t * 1.3) * 0.035 + pal.rock.x * 0.06;
-    eTmp.set(pointer.y * 0.06 * (1 - ball), 0, sway + Math.sin(t * 0.9) * 0.01);
+    eTmp.set(pointer.y * 0.06 * (1 - ball) + pal.tiltX.x, 0, sway + Math.sin(t * 0.9) * 0.01 + pal.tiltZ.x);
     qStand.setFromEuler(eTmp);
     qTmp.copy(qBall).slerp(qStand, smooth(0.05, 0.6, u));
     pal.core.quaternion.copy(qTmp);
@@ -1090,12 +1160,15 @@ export function startUnfold(host, { still = false, onReady } = {}) {
     pal.warm = Math.max(0, pal.warm - dt * 0.7);
     pal.palU.uWarm.value = pal.warm;
 
-    // Its shadow on the paper.
+    // Its shadow and its faint reflection on the water, measured from the water right under it.
     const wp = pal.root.position;
     const standing = smooth(0.4, 0.9, u);
     const r = mix(pal.rho * 1.35, pal.shadowW * 0.5, standing);
+    const above = Math.max(0, d.y + pal.hop.y + pal.float.x - waterH);
     floorU.uShadow.value[i].set(wp.x, wp.z, r, 1);
-    floorU.uShadowH.value[i].set(d.y + pal.hop.y, standing, pal.height * 0.9, 0);
+    floorU.uShadowH.value[i].set(above, standing, pal.height * 0.6, mix(pal.rho * 2.2, pal.height, standing));
+    const tc = pal.tintCol;
+    floorU.uTint.value[i].set(tc.r, tc.g, tc.b, 1);
   }
 
   // ── camera ──
@@ -1230,9 +1303,8 @@ export function startUnfold(host, { still = false, onReady } = {}) {
       if (pal.unfold.x > 0.9) pal.waveUntil = now + 2.2;
       else pal.peekTill = now + 0.9;
     } else if (ray.ray.intersectPlane(floorPlane, hitP) && hitP.length() < 12) {
-      // A tap on the paper: a ripple and a small ring of your own.
-      addRipple(hitP.x, hitP.z, 0.07);
-      addRing(hitP.x, hitP.z, { speed: RIP_SPEED * 0.97, r0: 0.02, alpha: 0.28, life: 2 });
+      // A tap on the water: a ripple of your own, and the pals float on it as it passes.
+      addRipple(hitP.x, hitP.z, 0.06);
     }
     wake();
   });
@@ -1323,7 +1395,6 @@ export function startUnfold(host, { still = false, onReady } = {}) {
       pal.wave.x = pal.slug === 'tuck' ? 1 : 0;
       pal.warm = 0;
     }
-    ringList.length = 0;
     ripples.length = 0;
     // A few small steps so every spring sits exactly at rest.
     for (let i = 0; i < 3; i++) {
@@ -1336,7 +1407,6 @@ export function startUnfold(host, { still = false, onReady } = {}) {
       placeCamera(0);
     }
     floorMarks();
-    for (let i = 0; i < MAX_RINGS; i++) floorU.uRing.value[i].w = 0;
     renderer.render(scene, camera);
     if (!settled) {
       settled = true;
