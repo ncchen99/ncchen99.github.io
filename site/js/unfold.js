@@ -23,6 +23,13 @@ const CREAM = '#faf2e9'; // --cream, the next band's paper
 const PEN = '#cf7650'; // the pen-mark stroke (terracotta toward its light)
 const GLOW = '#f6c9a6'; // --terracotta-light
 
+/** The floor's landing ripples and the pen rings drawn on it. */
+const MAX_RIPPLES = 8;
+const MAX_RINGS = 6;
+const RIP_SPEED = 1.35; // units / s
+const RIP_SIGMA = 0.2; // width of the crest
+const RIP_K = 7.0; // the small trough either side of it
+
 /** Each pal's paper, for the back of a cut-out and for the warmth it catches. */
 const PAPER = {
   tuck: '#bcd3b4',
@@ -348,9 +355,10 @@ function makeFibre(size) {
 // ── layouts: two shots, not one camera cropped ──────────────────────────
 
 /**
- * Where the pals stand and how the camera moves, for a wide window and a tall one. The sentence sits upper left
- * on a wide window and in the top third of a phone, over open paper; the ball lands away from it.
- * Camera keys: [progress, position, look-at, fov].
+ * Where the pals stand and where the camera looks, for a wide window and a tall one. The sentence sits upper left
+ * on a wide window and in the top third of a phone, over open paper; the pals stand below it, clear of it and of
+ * the scroll cue at the bottom. The camera eases from `intro` (the balls landing) to `settle` (all three standing),
+ * which is also the reduced-motion frame. Shots: [position, look-at, fov].
  */
 const LAYOUTS = {
   wide: {
@@ -359,14 +367,8 @@ const LAYOUTS = {
       tag: [1.5, -1.1],
       card: [3.0, -0.4],
     },
-    keys: [
-      [0.0, [-0.5, 1.45, 3.7], [0.8, 0.72, -0.3], 34],
-      [0.08, [-0.45, 1.4, 3.75], [0.75, 0.72, -0.3], 34],
-      [0.38, [0.1, 1.05, 4.1], [0.0, 0.82, 0.0], 36],
-      [0.66, [1.45, 1.6, 7.6], [1.45, 0.72, -0.6], 36],
-      [1.0, [1.45, 1.2, 8.4], [1.45, 0.98, -0.6], 34],
-    ],
-    still: [[1.8, 2.4, 8.0], [0.7, 2.0, -0.5], 34],
+    intro: [[1.4, 2.2, 6.8], [0.9, 1.55, -0.4], 34],
+    settle: [[1.8, 2.35, 8.4], [0.75, 1.88, -0.5], 34],
   },
   tall: {
     pals: {
@@ -374,25 +376,22 @@ const LAYOUTS = {
       tag: [-1.15, -1.8],
       card: [0.8, -1.6],
     },
-    keys: [
-      [0.0, [0.1, 2.8, 5.4], [0.05, 1.2, -0.2], 46],
-      [0.08, [0.1, 2.75, 5.5], [0.05, 1.2, -0.2], 46],
-      [0.38, [-0.1, 1.9, 7.4], [-0.15, 1.0, 1.0], 46],
-      [0.5, [0.0, 3.7, 9.6], [0.0, 0.85, -0.4], 45],
-      [0.7, [0.0, 4.2, 9.9], [0.0, 0.8, -0.45], 44],
-      [1.0, [0.0, 4.6, 10.2], [0.0, 0.7, -0.5], 44],
-    ],
-    still: [[0.0, 4.4, 10.4], [0.0, 1.9, -0.5], 44],
+    intro: [[0.0, 3.6, 8.6], [0.0, 1.55, -0.4], 44],
+    settle: [[0.0, 4.1, 9.5], [0.0, 1.55, -0.5], 44],
   },
 };
 
-/** Where the story is at each point of the scroll. */
-const ACT = {
-  tuckFrom: 0.07,
-  tuckTo: 0.36,
-  ringFrom: 0.43,
-  ringTo: 0.72,
-  palSpan: 0.12,
+/** The story plays by itself on load (seconds): drop, a breath, Tuck opens, the ring wakes the other two. */
+const BEAT = {
+  tuckDrop: 0.3,
+  tagDrop: 0.85,
+  cardDrop: 1.1,
+  tuckOpen: 2.6, // → fully open by ~4.1, then a hop and a hello
+  tuckOpenFor: 1.25,
+  ring: 4.4, // the pen ring leaves Tuck…
+  ringFor: 1.6, // …and has passed both others by here
+  palOpenFor: 0.85,
+  echoesFrom: 7.5,
 };
 
 // ── a pal ───────────────────────────────────────────────────────────────
@@ -585,10 +584,11 @@ export function startUnfold(host, { still = false, onReady } = {}) {
     uCream: { value: lin(CREAM) },
     uShadow: { value: Array.from({ length: 3 }, () => new THREE.Vector4()) },
     uShadowH: { value: Array.from({ length: 3 }, () => new THREE.Vector4()) },
-    uRing: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) },
+    uRing: { value: Array.from({ length: MAX_RINGS }, () => new THREE.Vector4(0, 0, 0, 0)) },
+    uRip: { value: Array.from({ length: MAX_RIPPLES }, () => new THREE.Vector4(0, 0, -99, 0)) },
     uPen: { value: lin(PEN) },
     uGlow: { value: lin(GLOW) },
-    uCalm: { value: 0 },
+    uResY: { value: 1 },
   };
   const floorMat = new THREE.ShaderMaterial({
     uniforms: floorU,
@@ -604,12 +604,31 @@ export function startUnfold(host, { still = false, onReady } = {}) {
       uniform vec3 uCream;
       uniform vec4 uShadow[3];  // x, z, radius, strength
       uniform vec4 uShadowH[3]; // height, standing (0..1), _, _
-      uniform vec4 uRing[4];    // x, z, radius, alpha
+      uniform vec4 uRing[${MAX_RINGS}];    // x, z, radius, alpha
+      uniform vec4 uRip[${MAX_RIPPLES}];   // x, z, t0, amplitude
       uniform vec3 uPen;
       uniform vec3 uGlow;
-      uniform float uCalm;
+      uniform float uResY;
       uniform float uTime;
       varying vec3 vWorld;
+
+      // A landing sends one clean crest out through the paper, with a shallow trough either side, fading as it
+      // goes: the height only bends the light (the sheet itself stays flat), so it reads as a soft wave in paper.
+      float ripples(vec2 p) {
+        float h = 0.0;
+        for (int i = 0; i < ${MAX_RIPPLES}; i++) {
+          vec4 r = uRip[i];
+          float age = uTime - r.z;
+          if (r.w <= 0.0 || age < 0.0 || age > 4.0) continue;
+          float d = length(p - r.xy);
+          float u = d - age * ${RIP_SPEED.toFixed(3)};
+          if (abs(u) > 0.9) continue;
+          float env = exp(-u * u / ${(2 * RIP_SIGMA * RIP_SIGMA).toFixed(4)});
+          float fade = exp(-age * 1.1) * smoothstep(0.0, 0.08, age);
+          h += r.w * fade * env * cos(u * ${RIP_K.toFixed(3)}) / (1.0 + 0.8 * d);
+        }
+        return h;
+      }
 
       float capsule(vec2 p, vec2 a, vec2 b) {
         vec2 pa = p - a, ba = b - a;
@@ -620,10 +639,18 @@ export function startUnfold(host, { still = false, onReady } = {}) {
         vec2 p = vWorld.xz;
         vec4 f1 = texture2D(uFibre, p * 0.42);
         vec4 f2 = texture2D(uFibre, p * 0.11 + 0.37);
-        float detail = 1.0 - uCalm;
+        // Toward the bottom of the screen the paper goes plain, so it meets the next band without a seam.
+        float detail = smoothstep(0.0, 0.2, gl_FragCoord.y / uResY);
         vec2 bump = ((f1.rg - 0.5) * 0.16 + (f2.rg - 0.5) * 0.08) * detail;
-        vec3 n = normalize(vec3(bump.x, 1.0, bump.y));
+        float e = 0.02;
+        float h0 = ripples(p);
+        vec2 slope = vec2(ripples(p + vec2(e, 0.0)) - h0, ripples(p + vec2(0.0, e)) - h0) / e;
+        vec3 n = normalize(vec3(bump.x - slope.x, 1.0, bump.y - slope.y));
         vec3 light = lightAt(n, 1.0) / lightAt(vec3(0.0, 1.0, 0.0), 1.0);
+        // The crest catches the low sun: a soft sheen on the side that faces it.
+        vec3 v = normalize(cameraPosition - vWorld);
+        float sheen = pow(max(dot(reflect(-uSun, n), v), 0.0), 24.0) * min(length(slope) * 6.0, 1.0);
+        light += uSunCol * sheen * 0.4;
         float mottle = 1.0 + ((f2.b - 0.5) * 0.05 + (f1.b - 0.5) * 0.035) * detail;
         float shade = 1.0;
         vec2 away = -normalize(uSun.xz);
@@ -649,7 +676,7 @@ export function startUnfold(host, { still = false, onReady } = {}) {
         }
         vec3 col = uCream * light * mottle * shade;
         // The warm ring: a pen line drawn by hand, a soft glow around it, fading as it goes.
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < ${MAX_RINGS}; i++) {
           vec4 rg = uRing[i];
           if (rg.w <= 0.0) continue;
           vec2 d = p - rg.xy;
@@ -767,32 +794,85 @@ export function startUnfold(host, { still = false, onReady } = {}) {
     if (pals.length) place(name);
   }
 
-  // ── the story, as targets ──
-  const ringOrigin = new THREE.Vector2();
+  // ── the story, on a clock ──
   const dists = {};
   let ringMax = 4;
-  function catchAt(slug) {
-    return ACT.ringFrom + (dists[slug] / ringMax) * (ACT.ringTo - ACT.ringFrom);
-  }
-  function targets(p) {
+  let ringSpeed = 2;
+  let settled = false;
+  function story() {
     const tuck = byName.tuck;
-    tuck.target = ramp(ACT.tuckFrom, ACT.tuckTo, p);
     const t0 = tuck.root.position;
-    ringOrigin.set(t0.x, t0.z);
+    tuck.target = sstep(ramp(BEAT.tuckOpen, BEAT.tuckOpen + BEAT.tuckOpenFor, now));
     for (const s of ['tag', 'card']) dists[s] = Math.hypot(byName[s].root.position.x - t0.x, byName[s].root.position.z - t0.z);
-    ringMax = Math.max(dists.tag, dists.card) + 1.6;
+    ringMax = Math.max(dists.tag, dists.card) + 1.4;
+    ringSpeed = ringMax / BEAT.ringFor;
+    // Tuck, open, sends the warm ring out across the paper.
+    if (now >= BEAT.ring && !story.rang) {
+      story.rang = true;
+      addRing(t0.x, t0.z, { speed: ringSpeed, r0: 0.25, alpha: 0.95, life: BEAT.ringFor + 0.5, twice: true });
+      addRipple(t0.x, t0.z, 0.06);
+      tuck.warm = 0.8;
+    }
     for (const s of ['tag', 'card']) {
       const pal = byName[s];
-      const at = catchAt(s);
-      pal.target = ramp(at + 0.01, at + 0.01 + ACT.palSpan, p);
-      // The ring reaching it: a little hop and a flush of warmth (only on the way down the page).
-      if (p >= at && !pal.caught) {
+      const at = BEAT.ring + Math.max(0, dists[s] - 0.25) / ringSpeed;
+      pal.target = sstep(ramp(at + 0.05, at + 0.05 + BEAT.palOpenFor, now));
+      // The ring reaching it: a little hop and a flush of warmth, and it opens.
+      if (now >= at && !pal.caught) {
         pal.caught = true;
-        if (!still && pal.unfold.x < 0.5) {
-          kick(pal, 2.1);
-          pal.warm = 1;
-        }
-      } else if (p < at - 0.02) pal.caught = false;
+        kick(pal, 2.1);
+        pal.warm = 1;
+      }
+    }
+    if (!settled && pals.every((p) => p.awake)) {
+      settled = true;
+      host.dispatchEvent(new CustomEvent('unfold:settled'));
+    }
+  }
+
+  // ── ripples and rings on the paper ──
+  const ripples = [];
+  const ringList = [];
+  function addRipple(x, z, amp) {
+    ripples.push({ x, z, t0: now, amp });
+    if (ripples.length > MAX_RIPPLES) ripples.shift();
+  }
+  function addRing(x, z, o = {}) {
+    ringList.push({ x, z, t0: now, speed: 0.8, r0: 0.15, alpha: 0.45, life: 2.4, twice: false, ...o });
+  }
+  function splash(pal, impact, ring) {
+    const p = pal.root.position;
+    const size = pal.rho / 0.2;
+    addRipple(p.x, p.z, Math.min(0.11, 0.014 + impact * 0.014) * size);
+    // The pen line rides on the crest, so the two read as one wave.
+    if (ring) addRing(p.x, p.z, { speed: RIP_SPEED * 0.97, r0: 0.02, alpha: Math.min(0.3, 0.06 + impact * 0.035), life: 2.0 });
+  }
+  function floorMarks() {
+    const R = floorU.uRing.value;
+    for (let i = ringList.length - 1; i >= 0; i--) if (now - ringList[i].t0 > ringList[i].life) ringList.splice(i, 1);
+    let k = 0;
+    for (let i = ringList.length - 1; i >= 0 && k < MAX_RINGS; i--) {
+      const r = ringList[i];
+      const age = now - r.t0;
+      const a = r.alpha * smooth(0, 0.12, age) * (1 - smooth(r.life * 0.45, r.life, age));
+      const rad = r.r0 + r.speed * age * (1 - (0.2 * age) / r.life);
+      R[k++].set(r.x, r.z, rad, a);
+      // A second, fainter line just behind the first, as a pen goes round twice.
+      if (r.twice && k < MAX_RINGS) R[k++].set(r.x, r.z, Math.max(0.01, r.r0 * 0.5 + rad * 0.8 - 0.1), a * 0.45);
+    }
+    for (; k < MAX_RINGS; k++) R[k].w = 0;
+    const P = floorU.uRip.value;
+    for (let i = 0; i < MAX_RIPPLES; i++) {
+      const r = ripples[i];
+      if (r) P[i].set(r.x, r.z, r.t0, r.amp);
+      else P[i].set(0, 0, -99, 0);
+    }
+    // Settled, now and then one of them sends out a small echo of its own: kindness, passed on.
+    if (!still && settled && now > BEAT.echoesFrom && now > (floorMarks.next ?? 0)) {
+      floorMarks.next = now + 4 + Math.random() * 3;
+      const from = pals[Math.floor(Math.random() * pals.length)];
+      addRing(from.root.position.x, from.root.position.z, { speed: 0.7, r0: 0.35, alpha: 0.42, life: 3.2 });
+      from.warm = Math.max(from.warm, 0.6);
     }
   }
 
@@ -839,6 +919,8 @@ export function startUnfold(host, { still = false, onReady } = {}) {
         d.y = 0;
         pal.squash.v -= Math.min(impact, 8) * 0.55;
         d.bounces++;
+        // The paper answers: a crest rolls out from where it hit, and a faint pen ring with the first one.
+        splash(pal, impact, d.bounces === 1);
         if (d.bounces <= 2 && impact > 1.2) {
           d.vy = impact * (d.bounces === 1 ? 0.34 : 0.28);
           pal.tumble.spinX *= 0.45;
@@ -864,6 +946,7 @@ export function startUnfold(host, { still = false, onReady } = {}) {
       pal.hop.y += pal.hop.vy * dt;
       if (pal.hop.y <= 0) {
         pal.squash.v -= Math.min(-pal.hop.vy, 6) * 0.45;
+        if (-pal.hop.vy > 1.6) splash(pal, -pal.hop.vy * 0.6, false);
         pal.hop.y = 0;
         pal.hop.vy = 0;
       }
@@ -1015,70 +1098,80 @@ export function startUnfold(host, { still = false, onReady } = {}) {
     floorU.uShadowH.value[i].set(d.y + pal.hop.y, standing, pal.height * 0.9, 0);
   }
 
-  // ── the rings ──
-  const echoes = [];
-  function rings(p) {
-    const R = floorU.uRing.value;
-    const tuck = byName.tuck;
-    const t = ramp(ACT.ringFrom, ACT.ringTo, p);
-    const a = smooth(ACT.ringFrom - 0.01, ACT.ringFrom + 0.03, p) * (1 - smooth(ACT.ringTo - 0.04, ACT.ringTo + 0.05, p));
-    const tp = tuck.root.position;
-    R[0].set(tp.x, tp.z, 0.25 + t * ringMax, a * (1 - t * 0.45));
-    // A second, fainter line just behind the first, as a pen goes round twice.
-    R[1].set(tp.x, tp.z, Math.max(0.01, 0.1 + t * ringMax * 0.8), a * 0.45 * (1 - t * 0.5));
-    // Afterwards, now and then, one of them sends out a small echo of its own: kindness, passed on.
-    if (!still && p > ACT.ringTo + 0.03 && now > (rings.next ?? 0)) {
-      rings.next = now + 3.8 + Math.random() * 2.5;
-      const from = pals[Math.floor(Math.random() * pals.length)];
-      echoes.push({ x: from.root.position.x, z: from.root.position.z, t0: now, pal: from });
-      from.warm = Math.max(from.warm, 0.6);
-    }
-    for (let i = echoes.length - 1; i >= 0; i--) if (now - echoes[i].t0 > 3.2) echoes.splice(i, 1);
-    for (let j = 0; j < 2; j++) {
-      const e = echoes[echoes.length - 1 - j];
-      if (!e || p <= ACT.ringTo) {
-        R[2 + j].w = 0;
-        continue;
-      }
-      const age = now - e.t0;
-      R[2 + j].set(e.x, e.z, 0.35 + age * 0.75, 0.5 * smooth(0, 0.3, age) * (1 - smooth(1.2, 3.1, age)) * (1 - smooth(0.93, 1, p)));
-    }
-  }
-
   // ── camera ──
   const look = new THREE.Vector3();
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-  function placeCamera(p) {
+  /**
+   * The settled shot, fitted to this window: the three standing pals have to sit between the sentence and the
+   * scroll cue (the page tells us where those are), so the camera backs off and tilts until they fit, as large
+   * as they can be. Worked out once per resize, not per frame.
+   */
+  const clear = { top: 0.45, bottom: 0.1 };
+  let fit = null;
+  const fitCam = new THREE.PerspectiveCamera();
+  const vTmp = new THREE.Vector3();
+  function fitSettle() {
     const L = LAYOUTS[layoutName];
-    let pos;
-    let at;
-    let fov;
-    if (still) {
-      [pos, at, fov] = L.still;
-    } else {
-      const keys = L.keys;
-      let a = keys[0];
-      let b = keys[keys.length - 1];
-      for (let i = 0; i < keys.length - 1; i++) {
-        if (p >= keys[i][0] && p <= keys[i + 1][0]) {
-          a = keys[i];
-          b = keys[i + 1];
-          break;
+    if (!pals.length || !L) return (fit = null);
+    const pts = [];
+    for (const pal of pals) {
+      const [x, z] = L.pals[pal.slug];
+      const half = pal.semi.x * 1.55;
+      pts.push([x - half, 0, z], [x + half, 0, z], [x, pal.height + 0.12, z], [x - half, pal.height * 0.6, z], [x + half, pal.height * 0.6, z]);
+    }
+    const [pos, at, fov] = L.settle;
+    const dir = [0, 1, 2].map((j) => pos[j] - at[j]);
+    const yTop = 1 - 2 * (clear.top + 0.025);
+    const yBot = -1 + 2 * (clear.bottom + 0.02);
+    fitCam.fov = fov;
+    fitCam.aspect = w / h;
+    fitCam.updateProjectionMatrix();
+    const span = (s, dy) => {
+      fitCam.position.set(at[0] + dir[0] * s, at[1] + dy + dir[1] * s, at[2] + dir[2] * s);
+      fitCam.lookAt(at[0], at[1] + dy, at[2]);
+      fitCam.updateMatrixWorld();
+      let lo = Infinity;
+      let hi = -Infinity;
+      let side = 0;
+      for (const q of pts) {
+        vTmp.set(q[0], q[1], q[2]).project(fitCam);
+        lo = Math.min(lo, vTmp.y);
+        hi = Math.max(hi, vTmp.y);
+        side = Math.max(side, Math.abs(vTmp.x));
+      }
+      return { lo, hi, side };
+    };
+    for (let s = 0.8; s <= 2.4; s += 0.025) {
+      let best = null;
+      for (let dy = -2; dy <= 3; dy += 0.04) {
+        const r = span(s, dy);
+        if (r.hi <= yTop && r.lo >= yBot && r.side <= 0.97) {
+          const miss = Math.abs((r.hi + r.lo) / 2 - (yTop + yBot) / 2);
+          if (!best || miss < best.miss) best = { dy, miss };
         }
       }
-      const t = sstep(clamp01((p - a[0]) / (b[0] - a[0] || 1)));
-      pos = [0, 1, 2].map((j) => mix(a[1][j], b[1][j], t));
-      at = [0, 1, 2].map((j) => mix(a[2][j], b[2][j], t));
-      fov = mix(a[3], b[3], t);
+      if (best) {
+        fit = [[at[0] + dir[0] * s, at[1] + best.dy + dir[1] * s, at[2] + dir[2] * s], [at[0], at[1] + best.dy, at[2]], fov, best.dy];
+        return fit;
+      }
     }
-    const lean = still ? 0 : 1 - smooth(0.85, 1, p);
-    camera.position.set(pos[0] + pointer.x * 0.18 * lean, pos[1] - pointer.y * 0.08 * lean, pos[2]);
-    look.set(...at);
+    return (fit = null);
+  }
+
+  function placeCamera(p) {
+    const L = LAYOUTS[layoutName];
+    const settle = fit || L.settle;
+    const dy = fit ? fit[3] : 0;
+    const t = still ? 1 : sstep(ramp(2.2, 6.2, now));
+    const pos = [0, 1, 2].map((j) => mix(L.intro[0][j] + (j === 1 ? dy : 0), settle[0][j], t));
+    const at = [0, 1, 2].map((j) => mix(L.intro[1][j] + (j === 1 ? dy : 0), settle[1][j], t));
+    // Scrolling on, the camera rises a little as the paper goes by (a touch of parallax, nothing more).
+    const lean = still ? 0 : 1;
+    camera.position.set(pos[0] + pointer.x * 0.18 * lean, pos[1] - pointer.y * 0.08 * lean + p * 0.5, pos[2]);
+    look.set(at[0], at[1] + p * 0.35, at[2]);
     camera.lookAt(look);
-    camera.fov = fov;
+    camera.fov = mix(L.intro[2], settle[2], t);
     camera.updateProjectionMatrix();
-    floorU.uCalm.value = smooth(0.86, 1, p);
-    dustU.uShow.value = 1 - smooth(0.8, 1, p);
   }
 
   function resize() {
@@ -1089,6 +1182,8 @@ export function startUnfold(host, { still = false, onReady } = {}) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     dustU.uPx.value = dpr * Math.min(1.4, h / 700);
+    floorU.uResY.value = h * dpr;
+    fitSettle();
   }
 
   // ── pointer: hover leans, a tap wakes whoever it lands on ──
@@ -1117,6 +1212,8 @@ export function startUnfold(host, { still = false, onReady } = {}) {
     }
     return best;
   }
+  const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const hitP = new THREE.Vector3();
   let down = null;
   host.addEventListener('pointerdown', (e) => {
     down = { x: e.clientX, y: e.clientY, t: performance.now() };
@@ -1128,10 +1225,15 @@ export function startUnfold(host, { still = false, onReady } = {}) {
     down = null;
     if (moved > 10 || !quick) return;
     const pal = palAt(e);
-    if (!pal) return;
-    kick(pal, 2.4);
-    if (pal.unfold.x > 0.9) pal.waveUntil = now + 2.2;
-    else pal.peekTill = now + 0.9;
+    if (pal) {
+      kick(pal, 2.4);
+      if (pal.unfold.x > 0.9) pal.waveUntil = now + 2.2;
+      else pal.peekTill = now + 0.9;
+    } else if (ray.ray.intersectPlane(floorPlane, hitP) && hitP.length() < 12) {
+      // A tap on the paper: a ripple and a small ring of your own.
+      addRipple(hitP.x, hitP.z, 0.07);
+      addRing(hitP.x, hitP.z, { speed: RIP_SPEED * 0.97, r0: 0.02, alpha: 0.28, life: 2 });
+    }
     wake();
   });
   let hoverPal = null;
@@ -1161,10 +1263,10 @@ export function startUnfold(host, { still = false, onReady } = {}) {
     shared.uTime.value = now;
     pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 2.5);
     pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 2.5);
-    const p = still ? 1 : spring(smoothP, progress, 6.5, 1, dt);
-    targets(clamp01(p));
+    const p = still ? 0 : spring(smoothP, progress, 6.5, 1, dt);
+    story();
     pals.forEach((pal, i) => stepPal(pal, dt, i));
-    rings(clamp01(p));
+    floorMarks();
     placeCamera(clamp01(p));
   }
   function frame(ts) {
@@ -1189,6 +1291,7 @@ export function startUnfold(host, { still = false, onReady } = {}) {
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
       dustU.uPx.value = dpr * Math.min(1.4, h / 700);
+      floorU.uResY.value = h * dpr;
     }
   }
   function schedule() {
@@ -1220,7 +1323,8 @@ export function startUnfold(host, { still = false, onReady } = {}) {
       pal.wave.x = pal.slug === 'tuck' ? 1 : 0;
       pal.warm = 0;
     }
-    for (let i = 0; i < 4; i++) floorU.uRing.value[i].w = 0;
+    ringList.length = 0;
+    ripples.length = 0;
     // A few small steps so every spring sits exactly at rest.
     for (let i = 0; i < 3; i++) {
       shared.uTime.value = now;
@@ -1229,10 +1333,15 @@ export function startUnfold(host, { still = false, onReady } = {}) {
         stepPal(pal, 0.0001, j);
         pal.yaw.x = pal.root.rotation.y = Math.atan2(camera.position.x - pal.root.position.x, camera.position.z - pal.root.position.z) * 0.85;
       });
-      placeCamera(1);
+      placeCamera(0);
     }
-    for (let i = 0; i < 4; i++) floorU.uRing.value[i].w = 0;
+    floorMarks();
+    for (let i = 0; i < MAX_RINGS; i++) floorU.uRing.value[i].w = 0;
     renderer.render(scene, camera);
+    if (!settled) {
+      settled = true;
+      host.dispatchEvent(new CustomEvent('unfold:settled'));
+    }
   }
 
   new ResizeObserver(() => {
@@ -1258,16 +1367,15 @@ export function startUnfold(host, { still = false, onReady } = {}) {
       byName = Object.fromEntries(pals.map((p) => [p.slug, p]));
       for (const p of pals) scene.add(p.root);
       place(layoutName);
+      fitSettle();
       if (still) {
         renderStill();
       } else {
         // The first arrival: Tuck drops in, then the two smaller balls, a beat apart.
-        drop(byName.tuck, 0.35, 2.6);
-        drop(byName.tag, 1.05, 2.2);
-        drop(byName.card, 1.4, 2.3);
+        drop(byName.tuck, BEAT.tuckDrop, 2.6);
+        drop(byName.tag, BEAT.tagDrop, 2.2);
+        drop(byName.card, BEAT.cardDrop, 2.3);
         smoothP.x = progress;
-        // If the page was opened already scrolled down, the story is simply where the scroll is.
-        if (progress > ACT.tuckFrom) for (const p of pals) p.drop.air = false;
         tick(0.0001);
         renderer.render(scene, camera);
         wake();
@@ -1284,13 +1392,22 @@ export function startUnfold(host, { still = false, onReady } = {}) {
       if (still) return;
       wake();
     },
+    /** Where the sentence ends and the cue begins, as fractions of the stage's height from its top and bottom. */
+    setClearance(top, bottom) {
+      if (Math.abs(top - clear.top) < 0.002 && Math.abs(bottom - clear.bottom) < 0.002) return;
+      clear.top = top;
+      clear.bottom = bottom;
+      fitSettle();
+      if (still) renderStill();
+      else wake();
+    },
     setStill(s) {
       still = s;
       if (still) renderStill();
       else wake();
     },
     // For tuning by hand from the console.
-    debug: { LAYOUTS, ACT, get pals() { return pals; }, get camera() { return camera; }, get now() { return now; }, renderer, scene },
+    debug: { LAYOUTS, BEAT, get pals() { return pals; }, get camera() { return camera; }, get now() { return now; }, renderer, scene },
   };
   host.unfold = api;
   return api;

@@ -50,6 +50,7 @@ function applyLang(lang) {
   document.querySelector('meta[name="description"]')?.setAttribute('content', m.description);
   document.getElementById('lang').setAttribute('aria-label', m.toggle);
   document.querySelector('.foot-links')?.setAttribute('aria-label', m.links);
+  document.dispatchEvent(new CustomEvent('lang:change'));
 }
 
 function setupLang() {
@@ -488,29 +489,38 @@ function setupBlobs() {
 // ── the hero: the mission over the paper world ──────────────────────────
 
 /**
- * The stage stays put while the tall hero scrolls by; how far through it we are is all the 3D scene is told.
- * The sentence lifts away over the first part of it. The scene itself (three.js, ~170 kB gzipped) loads after
- * the page is up: the sentence never waits for it, and if WebGL isn't there the hero is cream paper with soft
- * pastel light, drawn in CSS.
+ * One screen. The 3D story (unfold.js: three.js, ~170 kB gzipped) loads after the page is up and plays by itself;
+ * the sentence never waits for it. Scrolling only tells the scene how far the hero has gone by (a little
+ * parallax). When all three pals are standing, a quiet 向下捲動 / Scroll down cue comes in at the bottom, and it
+ * goes as soon as the page moves. Without WebGL the pals stand there as flat paper instead.
  */
 function setupHero() {
   const hero = document.querySelector('.hero');
   const host = hero?.querySelector('[data-unfold]');
   if (!hero || !host) return;
-  const words = hero.querySelector('.hero-words');
+  const cue = hero.querySelector('[data-scroll-cue]');
   let scene = null;
   let progress = 0;
   const measure = () => {
     const r = hero.getBoundingClientRect();
-    const run = Math.max(1, r.height - innerHeight);
-    progress = Math.min(1, Math.max(0, -r.top / run));
+    progress = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height)));
   };
+  const showCue = () => cue?.setAttribute('data-show', '');
+  // Where the sentence ends and the cue starts, so the pals can be framed between them on any window.
+  const words = hero.querySelector('.mission-title');
+  const clearance = () => {
+    if (!scene || !words) return;
+    const r = hero.getBoundingClientRect();
+    const top = (words.getBoundingClientRect().bottom - r.top) / r.height;
+    const bottom = cue ? (r.bottom - cue.getBoundingClientRect().top) / r.height : 0.08;
+    scene.setClearance?.(top, bottom);
+  };
+  addEventListener('resize', () => requestAnimationFrame(clearance), { passive: true });
+  document.fonts?.ready.then(() => requestAnimationFrame(clearance));
+  document.addEventListener('lang:change', () => requestAnimationFrame(clearance));
   const apply = () => {
     measure();
-    // The words step aside as the ball starts to open.
-    const t = still() ? 0 : Math.min(1, Math.max(0, (progress - 0.03) / 0.22));
-    const e = t * t * (3 - 2 * t);
-    words.style.setProperty('--lift', e.toFixed(4));
+    cue?.toggleAttribute('data-away', scrollY > 24);
     scene?.setProgress(progress);
   };
   let ticking = false;
@@ -525,6 +535,15 @@ function setupHero() {
   addEventListener('scroll', onScroll, { passive: true });
   addEventListener('resize', onScroll, { passive: true });
   apply();
+  cue?.addEventListener('click', (e) => {
+    const next = document.getElementById('resonance');
+    if (!next) return;
+    e.preventDefault();
+    next.scrollIntoView({ behavior: still() ? 'auto' : 'smooth' });
+  });
+  // Calm: nothing to wait for, the pals are already standing.
+  if (still()) showCue();
+  host.addEventListener('unfold:settled', showCue);
 
   // No WebGL (or it was lost): the three pals stand on the cream as flat paper, as on the rest of the page.
   const fallback = () => {
@@ -549,6 +568,7 @@ function setupHero() {
     }
     host.replaceChildren(stage);
     setTimeout(() => hello(stage), 900);
+    setTimeout(showCue, still() ? 0 : 1800);
   };
   const load = () =>
     import('./unfold.js')
@@ -559,9 +579,11 @@ function setupHero() {
         });
         if (!scene) return fallback();
         scene.setProgress(progress);
+        clearance();
         host.addEventListener('unfold:lost', fallback);
         reducedMotion.addEventListener('change', () => {
           scene.setStill(still());
+          if (still()) showCue();
           apply();
         });
       })

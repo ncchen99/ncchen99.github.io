@@ -158,12 +158,11 @@ main { position: relative; isolation: isolate; }
 .band--foot .edge { fill: var(--night); }
 
 /* ── 1. the mission, over the paper world ────────────────────────────── */
-/* The hero is taller than the window; its stage stays put while it scrolls by, and scrolling only flies the
-   camera. svh, not vh: the stage doesn't jump when a phone's toolbar comes and goes. */
-.hero { position: relative; height: 240svh; background: var(--cream); }
+/* One screen: the little story plays by itself (js/unfold.js), and the next scroll is already Page 2. svh, not
+   vh: the stage doesn't jump when a phone's toolbar comes and goes. */
+.hero { position: relative; height: 100svh; background: var(--cream); }
 .hero-stage {
-  position: sticky;
-  top: 0;
+  position: relative;
   height: 100svh;
   overflow: hidden;
   display: grid;
@@ -171,15 +170,13 @@ main { position: relative; isolation: isolate; }
 .unfold { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; }
 .unfold canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 900ms var(--ease-out); }
 .unfold[data-ready] canvas { opacity: 1; }
-/* No WebGL: the same cream with a little pastel light where the balls would be. */
 /* No WebGL: the three pals stand on the cream as flat paper, below the sentence. */
-.hero[data-fallback] { height: auto; }
-.hero[data-fallback] .hero-stage { position: relative; }
 .hero .stage--hero {
   position: absolute;
-  inset: auto 0 clamp(40px, 10svh, 120px);
+  inset: auto 0 clamp(84px, 13svh, 150px);
   gap: clamp(10px, 2vw, 40px);
-  --mm: clamp(0.36px, 0.04vw + 0.3px, 0.62px);
+  /* Short windows get smaller pals, so they stay under the sentence. */
+  --mm: min(clamp(0.36px, 0.04vw + 0.3px, 0.62px), calc(100svh / 1550));
 }
 .hero-words {
   grid-area: 1 / 1;
@@ -191,10 +188,41 @@ main { position: relative; isolation: isolate; }
   margin: 0 auto;
   padding: clamp(120px, 24svh, 260px) var(--pad-x) 0;
   pointer-events: none;
-  /* Scrolling lifts the sentence up and away (main.js sets --lift from 0 to 1). */
-  opacity: calc(1 - var(--lift, 0));
-  translate: 0 calc(var(--lift, 0) * -9svh);
-  filter: blur(calc(var(--lift, 0) * 6px));
+}
+/* Once all three are standing: 向下捲動 / Scroll down, with a small breathing chevron. It goes as soon as the
+   page starts to move. */
+.scroll-cue {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: max(14px, calc(env(safe-area-inset-bottom) + 8px));
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 112px;
+  min-height: 52px;
+  padding: 8px 16px 6px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 900ms var(--ease-out), visibility 0s linear 900ms, color 200ms;
+}
+.scroll-cue[data-l='en'], .scroll-cue [lang='en'] { letter-spacing: 0.08em; }
+.scroll-cue[data-show]:not([data-away]) {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 1100ms var(--ease-out), visibility 0s, color 200ms;
+}
+.scroll-cue:hover, .scroll-cue:focus-visible { color: var(--accent-ink); }
+.scroll-cue svg { width: 18px; height: 12px; overflow: visible; animation: cue-bob 2.4s ease-in-out infinite; }
+@keyframes cue-bob {
+  0%, 100% { translate: 0 0; opacity: 0.7; }
+  50% { translate: 0 5px; opacity: 1; }
 }
 .mission-title {
   font-family: var(--font-serif-zh);
@@ -425,7 +453,6 @@ html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style:
 }
 @media (max-width: 720px) {
   .stage { --mm: clamp(0.4px, 0.135vw, 0.56px); }
-  .hero { height: 230svh; }
   .hero .stage--hero { --mm: clamp(0.28px, 0.08vw, 0.38px); gap: 4px; }
   /* Ten characters a line on a phone: the size is set so the longer line always fits. */
   .mission-title { font-size: min(34px, calc((100vw - 2 * var(--pad-x)) / 10.9)); letter-spacing: 0.04em; line-height: 1.5; }
@@ -442,10 +469,9 @@ html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style:
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .blobs canvas { transition: none; }
-  /* The calm state: one still frame, no flight, no tall scroll; the paper just meets the next band. */
-  .hero { height: auto; }
-  .hero-stage { position: relative; height: 100svh; }
-  .hero-stage::after { content: ''; position: absolute; inset: auto 0 0; height: 22svh; background: linear-gradient(transparent, var(--cream)); pointer-events: none; }
+  /* The calm state: the pals already standing in one still frame, the cue already there, nothing moving. */
+  .scroll-cue svg { animation: none; }
+  .scroll-cue, .scroll-cue[data-show]:not([data-away]) { transition: none; }
   .mission-title .line { animation: none; }
   .unfold canvas { transition: none; }
   .pal[data-loaded] { animation: none; }

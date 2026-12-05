@@ -100,9 +100,8 @@
 
 <main>
   <!-- ── 1. The mission, over a crumpled ball of paper that opens into the Paper Pals (js/unfold.js) ──
-       A tall band with a stage that stays put while it scrolls by: scrolling only sets where the story is
-       (the ball opens into Tuck, a ring wakes Twine and Nod), and the stage ends on the plain cream of the
-       next band, where the two of them are waiting. -->
+       One screen. The story plays by itself on load: the balls drop (the paper ripples), Tuck opens, its ring
+       wakes Twine and Nod; then a quiet 向下捲動 cue. Below it, the same cream paper carries on into Page 2. -->
   <section class="hero" id="mission" aria-labelledby="mission-title">
     <div class="hero-stage">
       <div class="unfold" data-unfold aria-hidden="true"></div>
@@ -112,6 +111,10 @@
           <span data-l="en" lang="en"><span class="line">Practice clarity and kindness</span> <span class="line">every day, and let them <span class="pen-mark" data-pen="7">echo on</span>.</span></span>
         </h1>
       </div>
+      <a class="scroll-cue" href="#resonance" data-scroll-cue>
+        <span data-l="zh">向下捲動</span><span data-l="en" lang="en">Scroll down</span>
+        <svg viewBox="0 0 18 12" aria-hidden="true"><path d="M2 3.5 Q5.6 6.8 9 9.2 Q12.6 6.6 16 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
     </div>
   </section>
 
