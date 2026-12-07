@@ -1010,12 +1010,13 @@ export function startUnfold(host, { still = false, onReady } = {}) {
     for (const s of ['tag', 'card']) {
       const pal = byName[s];
       const at = BEAT.ring + dists[s] / ringSpeed;
-      pal.target = sstep(ramp(at + 0.05, at + 0.05 + BEAT.palOpenFor, now));
-      // The wave reaching it: a little hop and a flush of warmth, and it opens.
+      pal.target = sstep(ramp(at + 0.08, at + 0.08 + BEAT.palOpenFor, now));
+      // The wave reaching it: let the water's own buoyant rise lift it gently, with a subtle warm stir as it begins opening.
       if (now >= at && !pal.caught) {
         pal.caught = true;
-        kick(pal, 2.1);
-        pal.warm = 1;
+        pal.squash.v -= 0.55;
+        pal.rock.v += (s === 'tag' ? -1.1 : 1.1);
+        pal.warm = 0.85;
       }
     }
     if (!settled && pals.every((p) => p.awake)) {
@@ -1289,8 +1290,12 @@ export function startUnfold(host, { still = false, onReady } = {}) {
     }
     const awake = u > 0.93;
     if (awake && !pal.awake && !still) {
-      // It has opened: a happy hop, and a hello.
-      kick(pal, 2.6);
+      // It has opened: Tuck gives a light happy hop; Twine and Nod settle gracefully onto their feet after riding the wave.
+      if (pal.slug === 'tuck') kick(pal, 1.45);
+      else {
+        pal.squash.v -= 0.75;
+        pal.rock.v += (pal.slug === 'tag' ? 0.6 : -0.6);
+      }
       pal.waveUntil = now + (pal.slug === 'tuck' ? 4.2 : 2.6);
       pal.blinkTill = 0;
     }

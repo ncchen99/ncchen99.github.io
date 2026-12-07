@@ -621,7 +621,8 @@ html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style:
 .foot-links {
   display: grid;
   grid-template-columns: repeat(2, auto);
-  gap: 10px 12px;
+  justify-items: start;
+  gap: 10px 16px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -630,6 +631,7 @@ html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style:
 .foot-links a {
   display: inline-flex;
   align-items: center;
+  width: fit-content;
   gap: 10px;
   min-height: 46px;
   padding: 10px 16px;

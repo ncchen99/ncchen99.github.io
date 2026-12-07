@@ -532,9 +532,9 @@ export function startFooterScene(foot, host, { still = false } = {}) {
 
   // The crew: Page 1's Paper Pals, open and standing in the boat (their legs hidden by its sides).
   const CREW = [
-    { slug: 'tuck', x: 0.3, paddles: true, seed: 11 }, // 摺摺 Tuck, at the bow
-    { slug: 'card', x: -0.03, paddles: false, seed: 29 }, // 聆聆 Nod, the passenger
-    { slug: 'tag', x: -0.36, paddles: true, seed: 47 }, // 牽牽 Twine, at the stern
+    { slug: 'tuck', x: 0.3, paddles: true, hand: 'armR', seed: 11 }, // 摺摺 Tuck, at the bow (holds oar with right hand)
+    { slug: 'card', x: -0.03, paddles: false, hand: null, seed: 29 }, // 聆聆 Nod, the passenger
+    { slug: 'tag', x: -0.36, paddles: true, hand: 'armL', seed: 47 }, // 牽牽 Twine, at the stern (holds oar with left hand)
   ];
   const PAL_SCALE = 0.23;
   // They stand a little above the water line inside the hull, so its sides hide their legs.
@@ -594,21 +594,20 @@ export function startFooterScene(foot, host, { still = false } = {}) {
       root.add(seat);
       let paddle = null;
       if (c.paddles) {
-        // The paddle, held on the side toward you and pulled through the water beside the boat.
+        // The paddle's origin sits right in the paddler's hand; shaft extends down (-Y) through the water to the blade.
         paddle = new THREE.Group();
-        paddle.position.set(c.x + 0.04, 0.2, 0.19);
         const shaft = new THREE.Mesh(shaftGeo, m(KRAFT, { thin: 0 }));
-        shaft.position.y = -0.13;
+        shaft.position.y = -0.15; // slight handle top (+0.05) above the hand, shaft down to -0.35
         const blade = new THREE.Mesh(bladeGeo, m(KRAFT, { thin: 0.2 }));
-        blade.scale.set(0.009, 0.07, 0.036);
-        blade.position.y = -0.3;
+        blade.scale.set(0.009, 0.068, 0.034);
+        blade.position.y = -0.32;
         const tip = new THREE.Object3D();
-        tip.position.y = -0.34;
+        tip.position.y = -0.36;
         paddle.add(shaft, blade, tip);
         paddle.userData.tip = tip;
         root.add(paddle);
       }
-      return { ...c, seat, paddle, pal: null, blinkAt: 1 + Math.random() * 3, blinkTill: 0 };
+      return { ...c, seat, paddle, pal: null, grip: null, blinkAt: 1 + Math.random() * 3, blinkTill: 0 };
     });
     // The lantern, hung from a bamboo pole over the bow; it sways from the pole's tip.
     root.add(new THREE.Mesh(poleGeo, m(BAMBOO, { thin: 0 })));
@@ -662,6 +661,15 @@ export function startFooterScene(foot, host, { still = false } = {}) {
         c.pal = openPal(c.slug, tex, palLight, { seg: coarse ? 22 : 30, seed: c.seed });
         c.pal.root.scale.setScalar(PAL_SCALE);
         c.seat.add(c.pal.root);
+        if (c.hand) {
+          const arm = c.pal[c.hand];
+          const grip = new THREE.Object3D();
+          // Place the grip point directly in the mitten/hand at the far end of the arm mesh.
+          grip.position.copy(arm.m.position).multiplyScalar(1.62);
+          grip.position.z = c.slug === 'tuck' ? 0.08 : 0.04;
+          arm.g.add(grip);
+          c.grip = grip;
+        }
       }
       wake();
     })
@@ -685,42 +693,80 @@ export function startFooterScene(foot, host, { still = false } = {}) {
     return [-0.5 + 1.05 * ease(s), Math.sin(Math.PI * s) * 0.8 + 0.04];
   }
   const tipW = new THREE.Vector3();
+  const DOWN_AXIS = new THREE.Vector3(0, -1, 0);
+  const handPos = new THREE.Vector3();
+  const bladePos = new THREE.Vector3();
+  const oarDir = new THREE.Vector3();
+  const rootInv = new THREE.Matrix4();
   let lastPhase = 0;
-  function poseBoat(rig, t, bob, roll, pitch, yaw, phase, live) {
+  function poseBoat(rig, t, bob, roll, pitch, yaw, phase, live, sourceRig = null) {
     // Centred on the span from the stern to the lantern, not on the hull alone.
     rig.root.position.set(-0.08 * boatScale, bob - 0.01, 0);
     rig.root.scale.setScalar(boatScale);
     rig.root.rotation.set(roll, BOAT_YAW + yaw, pitch);
     const [sweep, lift] = strokeAt(phase);
-    const jump = Math.max(0, hop.x);
-    for (const c of rig.crew) {
-      c.seat.position.y = floorAt(c.x) + jump * (c.paddles ? 1 : 1.2);
+    for (let i = 0; i < rig.crew.length; i++) {
+      const c = rig.crew[i];
+      const cj = crewJump[i];
+      const jump = cj.y;
+      const sq = cj.squash.x;
+      c.seat.position.y = floorAt(c.x) + jump;
+      c.seat.scale.set(1 / Math.sqrt(Math.max(0.5, sq)), sq, 1 / Math.sqrt(Math.max(0.5, sq)));
       if (c.paddle) {
-        c.paddle.rotation.set(-(0.2 + lift), 0, sweep);
-        // Leaning into the stroke, in its own plane.
-        c.seat.rotation.set(0, -BOAT_YAW, live ? -sweep * 0.07 : 0);
+        // Leaning subtly into the stroke.
+        c.seat.rotation.set(0, -BOAT_YAW, live ? -sweep * 0.08 : 0);
       } else {
         c.seat.rotation.set(0, -BOAT_YAW + (live ? Math.sin(t * 0.5) * 0.12 : 0), live ? Math.sin(t * 0.8) * 0.04 : 0);
       }
       const pal = c.pal;
-      if (!pal) continue;
-      if (c.paddles) {
-        // Both hands on the paddle: the arms swing with its stroke.
-        pal.armL.g.rotation.z = 0.5 + sweep * 0.55;
-        pal.armR.g.rotation.z = -0.5 + sweep * 0.55;
+      if (pal) {
+        if (c.paddles) {
+          // One hand grips the oar and pulls smoothly with the stroke; the other hand balances gently.
+          if (c.hand === 'armR') {
+            pal.armR.g.rotation.z = 0.72 + sweep * 0.46 + lift * 0.22;
+            pal.armL.g.rotation.z = -0.06 - sweep * 0.14;
+          } else {
+            pal.armL.g.rotation.z = -0.22 + sweep * 0.52 - lift * 0.22;
+            pal.armR.g.rotation.z = 0.06 - sweep * 0.14;
+          }
+        } else {
+          // 聆聆 waves to you now and then (and waves happily when jumping).
+          const w = live ? Math.max(jump * 3.5, Math.max(0, Math.sin(t * 0.55) * 3 - 2)) : 0;
+          pal.armL.g.rotation.z = -Math.min(1, w) * (1.7 + Math.sin(t * 9) * 0.3) - Math.sin(t * 1.3) * 0.05;
+          pal.armR.g.rotation.z = Math.sin(t * 1.3) * 0.05;
+        }
+        if (live && t > c.blinkAt) {
+          c.blinkAt = t + 2.4 + Math.random() * 3.6;
+          c.blinkTill = t + 0.13;
+        }
+        const shut = live && t < c.blinkTill;
+        pal.eyeL.mat.uniforms.uShow.value = pal.eyeR.mat.uniforms.uShow.value = shut ? 0 : 1;
+        pal.shutL.mat.uniforms.uShow.value = pal.shutR.mat.uniforms.uShow.value = shut ? 1 : 0;
+      }
+    }
+    rig.root.updateMatrixWorld(true);
+    rootInv.copy(rig.root.matrixWorld).invert();
+    // Lock each paddle's handle directly into the paddler's gripping hand, aiming its blade cleanly into the water.
+    for (let i = 0; i < rig.crew.length; i++) {
+      const c = rig.crew[i];
+      if (!c.paddle) continue;
+      if (sourceRig) {
+        const src = sourceRig.crew[i].paddle;
+        c.paddle.position.copy(src.position);
+        c.paddle.quaternion.copy(src.quaternion);
+        continue;
+      }
+      const cj = crewJump[i];
+      if (c.grip) {
+        c.grip.getWorldPosition(handPos).applyMatrix4(rootInv);
       } else {
-        // 聆聆 waves to you now and then.
-        const w = live ? Math.max(0, Math.sin(t * 0.55) * 3 - 2) : 0;
-        pal.armL.g.rotation.z = -w * (1.7 + Math.sin(t * 9) * 0.3) - Math.sin(t * 1.3) * 0.05;
-        pal.armR.g.rotation.z = Math.sin(t * 1.3) * 0.05;
+        handPos.set(c.x + (c.hand === 'armR' ? 0.07 : -0.07), floorAt(c.x) + 0.14 + cj.y, 0.05);
       }
-      if (live && t > c.blinkAt) {
-        c.blinkAt = t + 2.4 + Math.random() * 3.6;
-        c.blinkTill = t + 0.13;
-      }
-      const shut = live && t < c.blinkTill;
-      pal.eyeL.mat.uniforms.uShow.value = pal.eyeR.mat.uniforms.uShow.value = shut ? 0 : 1;
-      pal.shutL.mat.uniforms.uShow.value = pal.shutR.mat.uniforms.uShow.value = shut ? 1 : 0;
+      const xOff = c.hand === 'armR' ? 0.07 : -0.07;
+      bladePos.set(c.x + xOff + sweep * 0.2, -0.09 + lift * 0.14 + cj.y * 0.7, 0.25);
+      oarDir.copy(bladePos).sub(handPos).normalize();
+      c.paddle.position.copy(handPos);
+      c.paddle.quaternion.setFromUnitVectors(DOWN_AXIS, oarDir);
     }
     rig.hang.rotation.set(-roll * 0.8 + (live ? Math.sin(t * 1.1) * 0.05 : 0), 0, -pitch * 0.8 + (live ? Math.sin(t * 0.9 + 1) * 0.07 : 0));
   }
@@ -792,7 +838,10 @@ export function startFooterScene(foot, host, { still = false } = {}) {
   const glide = sp(1);
   const boost = sp(0);
   const rock = sp(0);
-  const hop = sp(0);
+  const heave = sp(0);
+  const pitchImp = sp(0);
+  const crewJump = CREW.map(() => ({ y: 0, vy: 0, squash: sp(1) }));
+  const G_JUMP = 9.5;
   const ptr = { x: sp(0), y: sp(0), tx: 0, ty: 0 };
   const rings = [];
   let visible = false;
@@ -847,20 +896,42 @@ export function startFooterScene(foot, host, { still = false } = {}) {
     spring(ptr.x, ptr.tx, 3.2, 0.95, dt);
     spring(ptr.y, ptr.ty, 3.2, 0.95, dt);
     spring(boost, 0, 1.6, 0.6, dt);
-    spring(rock, 0, 3.4, 0.25, dt);
+    spring(rock, 0, 3.6, 0.24, dt);
+    spring(heave, 0, 5.2, 0.32, dt);
+    spring(pitchImp, 0, 4.4, 0.24, dt);
     // The flame: a slow breath and a little flicker; a tap makes it breathe brighter.
     const flick = still ? 0 : Math.sin(now * 7.3) * 0.02 + Math.sin(now * 11.7 + 1.3) * 0.015 + Math.sin(now * 1.1) * 0.035;
     shared.uGlowAmt.value = 1 + flick + Math.max(0, boost.x) * 0.45;
-    spring(hop, 0, 9, 0.35, dt);
+    // Individual pal jumps with Newton's-3rd-law landing impulses on the boat (bow dips when front pal lands, etc.).
+    for (let i = 0; i < crewJump.length; i++) {
+      const cj = crewJump[i];
+      if (cj.y > 0 || cj.vy > 0) {
+        cj.vy -= G_JUMP * dt;
+        cj.y += cj.vy * dt;
+        if (cj.y <= 0) {
+          const impact = Math.min(-cj.vy, 3);
+          cj.y = 0;
+          cj.vy = 0;
+          cj.squash.v -= impact * 1.6;
+          // Landing pushes that end of the boat down first, then lets it rock back and settle.
+          pitchImp.v -= CREW[i].x * impact * 1.65;
+          heave.v -= impact * 0.16;
+          rock.v += (i === 1 ? -0.1 : 0.12) * impact;
+          boat.crew[i].seat.getWorldPosition(tipW);
+          addRing(tipW.x, tipW.z, 0.015);
+        }
+      }
+      spring(cj.squash, 1, 15, 0.35, dt);
+    }
     // Afloat: the boat rides the swell and rocks a touch, and the crew paddle together.
     const live = !still;
-    const bob = live ? Math.sin(now * 0.9) * 0.012 + Math.sin(now * 1.37 + 2) * 0.006 : 0;
-    const roll = (live ? Math.sin(now * 0.7) * 0.025 : 0) + rock.x * 0.5;
-    const pitch = (live ? Math.sin(now * 0.83 + 1) * 0.018 : 0) + rock.x * 0.15;
+    const bob = (live ? Math.sin(now * 0.9) * 0.012 + Math.sin(now * 1.37 + 2) * 0.006 : 0) + heave.x * 0.22;
+    const roll = (live ? Math.sin(now * 0.7) * 0.025 : 0) + rock.x * 0.45;
+    const pitch = (live ? Math.sin(now * 0.83 + 1) * 0.018 : 0) + pitchImp.x * 0.48;
     const yaw = live ? Math.sin(now * 0.21) * 0.05 : 0;
     const phase = live ? (now / 2.5) % 1 : 0.22;
     poseBoat(boat, now, bob, roll, pitch, yaw, phase, live);
-    poseBoat(ghost, now, bob, roll, pitch, yaw, phase, live);
+    poseBoat(ghost, now, bob, roll, pitch, yaw, phase, live, boat);
     boat.root.updateMatrixWorld(true);
     boat.lamp.getWorldPosition(LAMP);
     palLight.uSun.value.set(LAMP.x, LAMP.y + 0.3, LAMP.z + 1.2).normalize();
@@ -958,6 +1029,8 @@ export function startFooterScene(foot, host, { still = false } = {}) {
   foot.addEventListener('pointerdown', (e) => {
     down = { x: e.clientX, y: e.clientY, t: performance.now() };
   });
+  const palSphere = new THREE.Sphere(new THREE.Vector3(), 0.17);
+  const palHit = new THREE.Vector3();
   foot.addEventListener('pointerup', (e) => {
     if (!down || still) return;
     const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
@@ -967,16 +1040,47 @@ export function startFooterScene(foot, host, { still = false } = {}) {
     const r = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    boatSphere.center.set(0.12, 0.3, 0);
-    if (ray.ray.intersectsSphere(boatSphere)) {
-      addRing(0, 0, 0.02);
-      boost.v += 3.2;
-      hop.v += 1.1;
-      rock.v += (Math.random() < 0.5 ? -1 : 1) * 0.35;
-    } else if (ray.ray.intersectPlane(plane, hit) && hit.length() < 30) {
-      addRing(hit.x, hit.z, 0.022);
-      boost.v += 1.6;
-    } else return;
+    // First test each individual Paper Pal: clicking one makes ONLY that pal jump, pushing its end of the boat down first.
+    let hitIdx = -1;
+    let bestD = Infinity;
+    for (let i = 0; i < boat.crew.length; i++) {
+      const c = boat.crew[i];
+      c.seat.getWorldPosition(palSphere.center);
+      palSphere.center.y += 0.16 * boatScale;
+      palSphere.radius = 0.17 * boatScale;
+      if (ray.ray.intersectSphere(palSphere, palHit)) {
+        const d = palHit.distanceTo(camera.position);
+        if (d < bestD) {
+          bestD = d;
+          hitIdx = i;
+        }
+      }
+    }
+    if (hitIdx >= 0) {
+      const cj = crewJump[hitIdx];
+      if (cj.y <= 0.01 && cj.vy <= 0) {
+        cj.vy = 1.65;
+        cj.squash.v -= 2.2;
+        // Push-off reaction: bow pal (+x) dips the bow down first (negative rotation.z), stern pal (-x) dips the stern down first.
+        pitchImp.v -= CREW[hitIdx].x * 3.4;
+        heave.v -= 0.42;
+        rock.v += (hitIdx === 1 ? -0.22 : 0.24);
+        boost.v += 2.2;
+        boat.crew[hitIdx].seat.getWorldPosition(tipW);
+        addRing(tipW.x, tipW.z, 0.018);
+      }
+    } else {
+      boatSphere.center.set(0.12, 0.25, 0);
+      boatSphere.radius = 0.72;
+      if (ray.ray.intersectsSphere(boatSphere)) {
+        addRing(0, 0, 0.018);
+        boost.v += 2.6;
+        rock.v += (Math.random() < 0.5 ? -1 : 1) * 0.35;
+      } else if (ray.ray.intersectPlane(plane, hit) && hit.length() < 30) {
+        addRing(hit.x, hit.z, 0.022);
+        boost.v += 1.6;
+      } else return;
+    }
     wake();
   });
 
