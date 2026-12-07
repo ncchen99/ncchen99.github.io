@@ -410,17 +410,16 @@ main { position: relative; isolation: isolate; }
 }
 .portrait:focus-visible { outline-offset: 10px; border-radius: 24px; }
 .portrait:active { scale: 0.985; }
-/* The hint that it goes somewhere: a small paper tag, there on hover. */
+/* The hint that it goes somewhere: a small hand-drawn paper tag, there on hover. */
 .portrait-hint {
   position: absolute;
   right: 14px;
   bottom: 14px;
+  --accent-tint: oklch(97.5% 0.01 80 / 0.94);
+  --accent-ink: var(--ink);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: oklch(97.5% 0.01 80 / 0.92);
+  padding: 6px 13px;
   color: var(--ink);
   font-size: 13px;
   font-weight: 600;
@@ -430,6 +429,7 @@ main { position: relative; isolation: isolate; }
   transition: opacity 500ms var(--ease-settle), translate 600ms var(--ease-settle);
   pointer-events: none;
 }
+.portrait-hint .o-label { gap: 6px; }
 .portrait-hint .arrow { display: block; width: 11px; height: 11px; }
 .portrait-hint .arrow svg { display: block; width: 100%; height: 100%; }
 .portrait:hover .portrait-hint, .portrait:focus-visible .portrait-hint { opacity: 1; translate: 0 -5px; }

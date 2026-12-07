@@ -200,6 +200,7 @@ function setupHandDrawn() {
     el.append(s);
   }
   for (const el of document.querySelectorAll('.visit')) organicButton(el, { variant: 'solid' });
+  for (const el of document.querySelectorAll('.portrait-hint')) organicButton(el, { variant: 'tonal', seed: 311 });
   // The language switch and the foot's links are Resonance's ghost controls: no face and no outline, only the
   // ink-wash brushed into a wobbly shape under the pointer.
   const lang = document.getElementById('lang');

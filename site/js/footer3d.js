@@ -510,7 +510,7 @@ export function startFooterScene(foot, host, { still = false } = {}) {
   let boatScale = 1.4;
   const LH = 0.12;
   const hullGeo = hullGeometry();
-  const shaftGeo = new THREE.CylinderGeometry(0.0065, 0.0065, 0.4, 6);
+  const shaftGeo = new THREE.CylinderGeometry(0.0065, 0.0065, 0.5, 6);
   const bladeGeo = new THREE.SphereGeometry(1, 10, 8);
   const poleGeo = new THREE.TubeGeometry(
     new THREE.CatmullRomCurve3([
@@ -594,15 +594,15 @@ export function startFooterScene(foot, host, { still = false } = {}) {
       root.add(seat);
       let paddle = null;
       if (c.paddles) {
-        // The paddle's origin sits right in the paddler's hand; shaft extends down (-Y) through the water to the blade.
+        // The paddle's origin sits right in the paddler's hand; shaft extends down (-Y) over the gunwale into the water.
         paddle = new THREE.Group();
         const shaft = new THREE.Mesh(shaftGeo, m(KRAFT, { thin: 0 }));
-        shaft.position.y = -0.15; // slight handle top (+0.05) above the hand, shaft down to -0.35
+        shaft.position.y = -0.2; // slight handle top (+0.05) above the hand, shaft down to -0.45
         const blade = new THREE.Mesh(bladeGeo, m(KRAFT, { thin: 0.2 }));
         blade.scale.set(0.009, 0.068, 0.034);
-        blade.position.y = -0.32;
+        blade.position.y = -0.43;
         const tip = new THREE.Object3D();
-        tip.position.y = -0.36;
+        tip.position.y = -0.47;
         paddle.add(shaft, blade, tip);
         paddle.userData.tip = tip;
         root.add(paddle);
@@ -664,9 +664,9 @@ export function startFooterScene(foot, host, { still = false } = {}) {
         if (c.hand) {
           const arm = c.pal[c.hand];
           const grip = new THREE.Object3D();
-          // Place the grip point directly in the mitten/hand at the far end of the arm mesh.
+          // Place the grip point directly in the mitten/hand at the far end of the arm mesh (respecting its z-plane).
           grip.position.copy(arm.m.position).multiplyScalar(1.62);
-          grip.position.z = c.slug === 'tuck' ? 0.08 : 0.04;
+          grip.position.z = 0.015;
           arm.g.add(grip);
           c.grip = grip;
         }
@@ -721,12 +721,12 @@ export function startFooterScene(foot, host, { still = false } = {}) {
       const pal = c.pal;
       if (pal) {
         if (c.paddles) {
-          // One hand grips the oar and pulls smoothly with the stroke; the other hand balances gently.
+          // One hand grips the oar high enough to clear the gunwale rim; the other hand balances gently.
           if (c.hand === 'armR') {
-            pal.armR.g.rotation.z = 0.72 + sweep * 0.46 + lift * 0.22;
+            pal.armR.g.rotation.z = 0.92 + sweep * 0.36 + lift * 0.16;
             pal.armL.g.rotation.z = -0.06 - sweep * 0.14;
           } else {
-            pal.armL.g.rotation.z = -0.22 + sweep * 0.52 - lift * 0.22;
+            pal.armL.g.rotation.z = -0.42 + sweep * 0.42 - lift * 0.16;
             pal.armR.g.rotation.z = 0.06 - sweep * 0.14;
           }
         } else {
@@ -762,8 +762,15 @@ export function startFooterScene(foot, host, { still = false } = {}) {
       } else {
         handPos.set(c.x + (c.hand === 'armR' ? 0.07 : -0.07), floorAt(c.x) + 0.14 + cj.y, 0.05);
       }
-      const xOff = c.hand === 'armR' ? 0.07 : -0.07;
-      bladePos.set(c.x + xOff + sweep * 0.2, -0.09 + lift * 0.14 + cj.y * 0.7, 0.25);
+      const xOff = c.hand === 'armR' ? 0.06 : -0.06;
+      // Compute the exact gunwale top rim at c.x (matching hullGeometry) so the oar rests cleanly OVER the rim,
+      // never piercing through the hull wall.
+      const uRim = Math.min(0.95, Math.abs((c.x + xOff) / 0.62));
+      const rimW = 0.2 * Math.pow(Math.max(0, 1 - Math.pow(uRim, 2.2)), 0.75);
+      const rimG = 0.13 + 0.17 * uRim * uRim * uRim;
+      // Keep the hand slightly above the gunwale so the oar shaft always angles downward cleanly over the outer edge.
+      if (handPos.y < rimG + 0.045) handPos.y = rimG + 0.045;
+      bladePos.set(c.x + xOff + sweep * 0.08, rimG + 0.015 + lift * 0.032 + cj.y * 0.45, rimW + 0.03);
       oarDir.copy(bladePos).sub(handPos).normalize();
       c.paddle.position.copy(handPos);
       c.paddle.quaternion.setFromUnitVectors(DOWN_AXIS, oarDir);
