@@ -66,7 +66,7 @@ ES modules 不能從 `file://` 載入，一定要透過伺服器打開。
 
 ## 照片來源
 
-Andy Puddicombe 的照片：Web Summit 攝，[CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)，取自 [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Andy_Puddicombe.jpg)。只經過裁切，沒有其他修改。照片下方有署名。
+Andy Puddicombe 的照片：Web Summit 攝，[CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)，取自 [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Andy_Puddicombe.jpg)。經過裁切，並把後面紫藍色的舞台背景換成共振的深咖啡色（`--night`）。人物本身的顏色沒有動，只把衣服邊緣反射到的紫光稍微收掉。照片下方有署名。
 
 ## 頁尾：暮色微光
 
