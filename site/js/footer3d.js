@@ -510,7 +510,7 @@ export function startFooterScene(foot, host, { still = false } = {}) {
   let boatScale = 1.4;
   const LH = 0.12;
   const hullGeo = hullGeometry();
-  const shaftGeo = new THREE.CylinderGeometry(0.0065, 0.0065, 0.5, 6);
+  const shaftGeo = new THREE.CylinderGeometry(0.0065, 0.0065, 0.56, 6);
   const bladeGeo = new THREE.SphereGeometry(1, 10, 8);
   const poleGeo = new THREE.TubeGeometry(
     new THREE.CatmullRomCurve3([
@@ -597,12 +597,12 @@ export function startFooterScene(foot, host, { still = false } = {}) {
         // The paddle's origin sits right in the paddler's hand; shaft extends down (-Y) over the gunwale into the water.
         paddle = new THREE.Group();
         const shaft = new THREE.Mesh(shaftGeo, m(KRAFT, { thin: 0 }));
-        shaft.position.y = -0.2; // slight handle top (+0.05) above the hand, shaft down to -0.45
+        shaft.position.y = -0.23; // slight handle top (+0.05) above the hand, shaft down to -0.51
         const blade = new THREE.Mesh(bladeGeo, m(KRAFT, { thin: 0.2 }));
         blade.scale.set(0.009, 0.068, 0.034);
-        blade.position.y = -0.43;
+        blade.position.y = -0.49;
         const tip = new THREE.Object3D();
-        tip.position.y = -0.47;
+        tip.position.y = -0.53;
         paddle.add(shaft, blade, tip);
         paddle.userData.tip = tip;
         root.add(paddle);
@@ -721,13 +721,14 @@ export function startFooterScene(foot, host, { still = false } = {}) {
       const pal = c.pal;
       if (pal) {
         if (c.paddles) {
-          // One hand grips the oar high enough to clear the gunwale rim; the other hand balances gently.
+          // Real rowing motion: on the power stroke (lift ~ 0), raise the handle slightly so the outer blade dips deep
+          // into the water; on recovery (lift > 0), lower the handle slightly so the blade lifts clear above the water.
           if (c.hand === 'armR') {
-            pal.armR.g.rotation.z = 0.92 + sweep * 0.36 + lift * 0.16;
-            pal.armL.g.rotation.z = -0.06 - sweep * 0.14;
+            pal.armR.g.rotation.z = 0.88 + sweep * 0.32 - lift * 0.28;
+            pal.armL.g.rotation.z = -0.06 - sweep * 0.12;
           } else {
-            pal.armL.g.rotation.z = -0.42 + sweep * 0.42 - lift * 0.16;
-            pal.armR.g.rotation.z = 0.06 - sweep * 0.14;
+            pal.armL.g.rotation.z = -0.48 + sweep * 0.36 + lift * 0.28;
+            pal.armR.g.rotation.z = 0.06 - sweep * 0.12;
           }
         } else {
           // 聆聆 waves to you now and then (and waves happily when jumping).
@@ -762,15 +763,17 @@ export function startFooterScene(foot, host, { still = false } = {}) {
       } else {
         handPos.set(c.x + (c.hand === 'armR' ? 0.07 : -0.07), floorAt(c.x) + 0.14 + cj.y, 0.05);
       }
-      const xOff = c.hand === 'armR' ? 0.06 : -0.06;
-      // Compute the exact gunwale top rim at c.x (matching hullGeometry) so the oar rests cleanly OVER the rim,
-      // never piercing through the hull wall.
-      const uRim = Math.min(0.95, Math.abs((c.x + xOff) / 0.62));
+      // Compute the exact gunwale top rim directly outside the paddler's hand so the oar pivots cleanly OVER the rim
+      // (zero hull clipping), dips deep into the water on the pull stroke, and lifts out cleanly on recovery.
+      const lockX = Math.max(-0.5, Math.min(0.5, handPos.x + sweep * 0.09));
+      const uRim = Math.min(0.92, Math.abs(lockX / 0.62));
       const rimW = 0.2 * Math.pow(Math.max(0, 1 - Math.pow(uRim, 2.2)), 0.75);
       const rimG = 0.13 + 0.17 * uRim * uRim * uRim;
-      // Keep the hand slightly above the gunwale so the oar shaft always angles downward cleanly over the outer edge.
-      if (handPos.y < rimG + 0.045) handPos.y = rimG + 0.045;
-      bladePos.set(c.x + xOff + sweep * 0.08, rimG + 0.015 + lift * 0.032 + cj.y * 0.45, rimW + 0.03);
+      // Ensure the hand stays cleanly above the gunwale; higher on pull (blade down in water), lower on recovery (blade up).
+      const minHandY = rimG + ((c.slug === 'tuck' ? 0.115 : 0.095) - lift * 0.052);
+      if (handPos.y < minHandY) handPos.y = minHandY;
+      // Oarlock sits right on top of the folded paper gunwale edge.
+      bladePos.set(lockX, rimG + 0.012 + cj.y * 0.35, rimW + 0.018);
       oarDir.copy(bladePos).sub(handPos).normalize();
       c.paddle.position.copy(handPos);
       c.paddle.quaternion.setFromUnitVectors(DOWN_AXIS, oarDir);
