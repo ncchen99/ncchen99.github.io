@@ -510,7 +510,7 @@ export function startFooterScene(foot, host, { still = false } = {}) {
   let boatScale = 1.4;
   const LH = 0.12;
   const hullGeo = hullGeometry();
-  const shaftGeo = new THREE.CylinderGeometry(0.0065, 0.0065, 0.56, 6);
+  const shaftGeo = new THREE.CylinderGeometry(0.0065, 0.0065, 0.62, 6);
   const bladeGeo = new THREE.SphereGeometry(1, 10, 8);
   const poleGeo = new THREE.TubeGeometry(
     new THREE.CatmullRomCurve3([
@@ -531,10 +531,11 @@ export function startFooterScene(foot, host, { still = false } = {}) {
   const rimBotGeo = new THREE.CylinderGeometry(rBot * 1.06, rBot * 1.06, 0.014, 20);
 
   // The crew: Page 1's Paper Pals, open and standing in the boat (their legs hidden by its sides).
+  // Tuck sits on a slightly raised bow thwart closer to the near gunwale so his shorter right arm clears the rim cleanly.
   const CREW = [
-    { slug: 'tuck', x: 0.3, paddles: true, hand: 'armR', seed: 11 }, // 摺摺 Tuck, at the bow (holds oar with right hand)
-    { slug: 'card', x: -0.03, paddles: false, hand: null, seed: 29 }, // 聆聆 Nod, the passenger
-    { slug: 'tag', x: -0.36, paddles: true, hand: 'armL', seed: 47 }, // 牽牽 Twine, at the stern (holds oar with left hand)
+    { slug: 'tuck', x: 0.28, yExtra: 0.055, zSeat: 0.045, yawMul: 0.35, paddles: true, hand: 'armR', seed: 11 }, // 摺摺 Tuck, bow
+    { slug: 'card', x: -0.03, yExtra: 0, zSeat: 0, yawMul: 1, paddles: false, hand: null, seed: 29 }, // 聆聆 Nod, passenger
+    { slug: 'tag', x: -0.35, yExtra: 0.02, zSeat: 0.025, yawMul: 0.85, paddles: true, hand: 'armL', seed: 47 }, // 牽牽 Twine, stern
   ];
   const PAL_SCALE = 0.23;
   // They stand a little above the water line inside the hull, so its sides hide their legs.
@@ -589,20 +590,20 @@ export function startFooterScene(foot, host, { still = false } = {}) {
     const crew = CREW.map((c) => {
       // Each stands turned toward you, as the cut-outs do on Page 1; the pal itself is added once its parts load.
       const seat = new THREE.Group();
-      seat.position.set(c.x, floorAt(c.x), 0);
-      seat.rotation.y = -BOAT_YAW;
+      seat.position.set(c.x, floorAt(c.x) + c.yExtra, c.zSeat);
+      seat.rotation.y = -BOAT_YAW * c.yawMul;
       root.add(seat);
       let paddle = null;
       if (c.paddles) {
-        // The paddle's origin sits right in the paddler's hand; shaft extends down (-Y) over the gunwale into the water.
+        // The paddle's origin (0,0,0) is welded to the paddler's mitten; shaft runs from +0.05 (grip top) to -0.51.
         paddle = new THREE.Group();
         const shaft = new THREE.Mesh(shaftGeo, m(KRAFT, { thin: 0 }));
-        shaft.position.y = -0.23; // slight handle top (+0.05) above the hand, shaft down to -0.51
+        shaft.position.y = -0.26;
         const blade = new THREE.Mesh(bladeGeo, m(KRAFT, { thin: 0.2 }));
-        blade.scale.set(0.009, 0.068, 0.034);
-        blade.position.y = -0.49;
+        blade.scale.set(0.01, 0.074, 0.036);
+        blade.position.y = -0.53;
         const tip = new THREE.Object3D();
-        tip.position.y = -0.53;
+        tip.position.y = -0.58;
         paddle.add(shaft, blade, tip);
         paddle.userData.tip = tip;
         root.add(paddle);
@@ -664,9 +665,9 @@ export function startFooterScene(foot, host, { still = false } = {}) {
         if (c.hand) {
           const arm = c.pal[c.hand];
           const grip = new THREE.Object3D();
-          // Place the grip point directly in the mitten/hand at the far end of the arm mesh (respecting its z-plane).
-          grip.position.copy(arm.m.position).multiplyScalar(1.62);
-          grip.position.z = 0.015;
+          // Exact center of the white mitten at the far end of the arm cutout (1.92x the pivot-to-card-center vector).
+          grip.position.copy(arm.m.position).multiplyScalar(1.92);
+          grip.position.z = 0.008;
           arm.g.add(grip);
           c.grip = grip;
         }
@@ -710,24 +711,23 @@ export function startFooterScene(foot, host, { still = false } = {}) {
       const cj = crewJump[i];
       const jump = cj.y;
       const sq = cj.squash.x;
-      c.seat.position.y = floorAt(c.x) + jump;
+      c.seat.position.set(c.x, floorAt(c.x) + c.yExtra + jump, c.zSeat);
       c.seat.scale.set(1 / Math.sqrt(Math.max(0.5, sq)), sq, 1 / Math.sqrt(Math.max(0.5, sq)));
       if (c.paddle) {
         // Leaning subtly into the stroke.
-        c.seat.rotation.set(0, -BOAT_YAW, live ? -sweep * 0.08 : 0);
+        c.seat.rotation.set(0, -BOAT_YAW * c.yawMul, live ? -sweep * 0.08 : 0);
       } else {
         c.seat.rotation.set(0, -BOAT_YAW + (live ? Math.sin(t * 0.5) * 0.12 : 0), live ? Math.sin(t * 0.8) * 0.04 : 0);
       }
       const pal = c.pal;
       if (pal) {
         if (c.paddles) {
-          // Real rowing motion: on the power stroke (lift ~ 0), raise the handle slightly so the outer blade dips deep
-          // into the water; on recovery (lift > 0), lower the handle slightly so the blade lifts clear above the water.
+          // Swing the gripping arm so the mitten stays naturally raised above the gunwale while sweeping forward/back.
           if (c.hand === 'armR') {
-            pal.armR.g.rotation.z = 0.88 + sweep * 0.32 - lift * 0.28;
+            pal.armR.g.rotation.z = 0.96 + sweep * 0.34 - lift * 0.16;
             pal.armL.g.rotation.z = -0.06 - sweep * 0.12;
           } else {
-            pal.armL.g.rotation.z = -0.48 + sweep * 0.36 + lift * 0.28;
+            pal.armL.g.rotation.z = -0.78 + sweep * 0.36 + lift * 0.16;
             pal.armR.g.rotation.z = 0.06 - sweep * 0.12;
           }
         } else {
@@ -759,21 +759,30 @@ export function startFooterScene(foot, host, { still = false } = {}) {
       }
       const cj = crewJump[i];
       if (c.grip) {
+        // NEVER overwrite handPos: paddle origin stays 100% locked inside the character's mitten!
         c.grip.getWorldPosition(handPos).applyMatrix4(rootInv);
       } else {
-        handPos.set(c.x + (c.hand === 'armR' ? 0.07 : -0.07), floorAt(c.x) + 0.14 + cj.y, 0.05);
+        handPos.set(c.x + (c.hand === 'armR' ? 0.08 : -0.08), floorAt(c.x) + c.yExtra + 0.16 + cj.y, c.zSeat + 0.03);
       }
-      // Compute the exact gunwale top rim directly outside the paddler's hand so the oar pivots cleanly OVER the rim
-      // (zero hull clipping), dips deep into the water on the pull stroke, and lifts out cleanly on recovery.
-      const lockX = Math.max(-0.5, Math.min(0.5, handPos.x + sweep * 0.09));
-      const uRim = Math.min(0.92, Math.abs(lockX / 0.62));
-      const rimW = 0.2 * Math.pow(Math.max(0, 1 - Math.pow(uRim, 2.2)), 0.75);
-      const rimG = 0.13 + 0.17 * uRim * uRim * uRim;
-      // Ensure the hand stays cleanly above the gunwale; higher on pull (blade down in water), lower on recovery (blade up).
-      const minHandY = rimG + ((c.slug === 'tuck' ? 0.115 : 0.095) - lift * 0.052);
-      if (handPos.y < minHandY) handPos.y = minHandY;
-      // Oarlock sits right on top of the folded paper gunwale edge.
-      bladePos.set(lockX, rimG + 0.012 + cj.y * 0.35, rimW + 0.018);
+      // Aim from the exact mitten position to the water target (submerged y = -0.065 on pull, lifted +0.04 on recovery)
+      // at a distance (~0.47) matching the blade center, clearing the near gunwale cleanly on every frame.
+      const bladeX = handPos.x + (c.hand === 'armR' ? 0.03 : -0.03) + sweep * 0.2;
+      const bladeY = -0.115 + lift * 0.155 + cj.y * 0.65;
+      const bladeZ = 0.42;
+      bladePos.set(bladeX, bladeY, bladeZ);
+      // Safety check: if the straight shaft at the gunwale z=rimW would ever touch the rim, nudge bladeZ slightly closer
+      // (never moving handPos!) so the shaft clears the gunwale while still plunging into the water.
+      const uRim = Math.min(0.92, Math.abs(handPos.x / 0.62));
+      const rimW = 0.2 * Math.pow(Math.max(0, 1 - Math.pow(uRim, 2.2)), 0.75) + 0.014;
+      const rimG = 0.13 + 0.17 * uRim * uRim * uRim + 0.012;
+      if (bladePos.z > rimW && handPos.z < rimW && handPos.y > rimG) {
+        const tRim = (rimW - handPos.z) / (bladePos.z - handPos.z);
+        const yAtRim = handPos.y + tRim * (bladePos.y - handPos.y);
+        if (yAtRim < rimG) {
+          const maxSlope = (rimG - handPos.y) / (rimW - handPos.z); // negative
+          bladePos.z = handPos.z + (bladePos.y - handPos.y) / maxSlope;
+        }
+      }
       oarDir.copy(bladePos).sub(handPos).normalize();
       c.paddle.position.copy(handPos);
       c.paddle.quaternion.setFromUnitVectors(DOWN_AXIS, oarDir);

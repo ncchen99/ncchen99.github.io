@@ -682,7 +682,7 @@ html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style:
   }
   .foot-stage { grid-row: 1; }
   .foot-head { grid-row: 2; grid-template-columns: minmax(0, 1fr); justify-items: center; row-gap: 22px; }
-  .foot-motto { font-size: clamp(24px, 7vw, 30px); }
+  .foot-motto { display: none; }
   .foot-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 8px; margin: 0; max-width: 370px; }
   .foot-links a { padding-inline: 14px; font-size: 14.5px; }
   .copy { grid-row: 3; margin-top: 28px; }
