@@ -105,15 +105,19 @@ a { color: inherit; }
   justify-content: flex-end;
   pointer-events: none;
 }
-/* 中 / EN: the language that shows is in ink, the other one waits in soft ink; a pen stroke between them. */
+/* 中 / EN, a ghost control as on resonance.channel: no face, no outline. The language that shows is washed in
+   (a wobbly terracotta-light fill, Resonance's selected tab) in the deep accent; the other waits in soft ink. A
+   pointer brushes the site's faint wash into a wobbly shape under it. */
 .lang {
   pointer-events: auto;
   appearance: none;
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
   min-height: 44px;
-  padding: 8px 16px;
+  margin-right: -6px;
+  padding: 8px 14px;
   border: 0;
   border-radius: 14px;
   background: none;
@@ -124,31 +128,28 @@ a { color: inherit; }
   line-height: 1;
   cursor: pointer;
   color: var(--ink-soft);
+  -webkit-tap-highlight-color: transparent;
 }
-.lang .o-label { gap: 10px; }
-/* Its face: a pale terracotta-cream wobble (the site's tonal button, lighter here over the 3D room). */
-.lang.o-btn { --o-fill: color-mix(in oklch, var(--terracotta-light) 38%, var(--paper)); --o-wash-color: color-mix(in oklch, oklch(62% 0.14 45) 16%, transparent); color: var(--ink-soft); }
-.lang-opt { position: relative; padding-block: 4px; transition: color 0.3s var(--ease-out); }
-.lang-opt[lang='zh-Hant'] { font-family: var(--font-serif-zh); font-size: 15px; letter-spacing: 0; }
-.lang-sep { width: 1.5px; height: 14px; border-radius: 1px; background: currentColor; opacity: 0.45; rotate: 14deg; }
-html:not([data-lang='en']) .lang-opt[data-on='zh'],
-html[data-lang='en'] .lang-opt[data-on='en'] { color: var(--ink); }
-/* The one showing is underlined by a short pen tick. */
-.lang-opt::after {
-  content: '';
+.lang > .lang-wash {
   position: absolute;
-  left: 10%;
-  right: 10%;
-  bottom: -2px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--terracotta);
-  scale: 0 1;
-  transition: scale 0.35s var(--ease-out);
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  color: color-mix(in oklch, var(--terracotta-light) 55%, transparent);
 }
-html:not([data-lang='en']) .lang-opt[data-on='zh']::after,
-html[data-lang='en'] .lang-opt[data-on='en']::after { scale: 1 1; }
+.lang-wash[data-ready] { opacity: 1; transition: transform 420ms var(--ease-settle), width 420ms var(--ease-settle), opacity 300ms; }
+.lang-wash svg { display: block; overflow: visible; }
+.lang-wash path { fill: currentColor; }
+.lang-opt { position: relative; z-index: 1; padding-block: 4px; transition: color 0.3s var(--ease-out); }
+.lang-opt[lang='zh-Hant'] { font-family: var(--font-serif-zh); font-size: 15px; letter-spacing: 0; }
+.lang-sep { position: relative; z-index: 1; width: 1.5px; height: 14px; border-radius: 1px; background: currentColor; opacity: 0.4; rotate: 14deg; }
+html:not([data-lang='en']) .lang-opt[data-on='zh'],
+html[data-lang='en'] .lang-opt[data-on='en'] { color: var(--o-on-tonal); }
 .lang:hover .lang-opt { color: var(--ink); }
+html:not([data-lang='en']) .lang:hover .lang-opt[data-on='zh'],
+html[data-lang='en'] .lang:hover .lang-opt[data-on='en'] { color: var(--o-on-tonal); }
 
 /* ── bands ───────────────────────────────────────────────────────────── */
 main { position: relative; isolation: isolate; }
@@ -181,20 +182,6 @@ main { position: relative; isolation: isolate; }
   display: grid;
 }
 .unfold { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; }
-/* The step from the 3D room onto the flat paper below: a soft veil of the page's cream over the last ~140 px. */
-.hero-stage::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  z-index: 1;
-  height: clamp(110px, 16svh, 150px);
-  pointer-events: none;
-  background: linear-gradient(to bottom,
-    color-mix(in oklch, var(--cream) 0%, transparent),
-    color-mix(in oklch, var(--cream) 28%, transparent) 40%,
-    color-mix(in oklch, var(--cream) 72%, transparent) 72%,
-    var(--cream));
-}
 .unfold canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 900ms var(--ease-out); }
 .unfold[data-ready] canvas { opacity: 1; }
 /* No WebGL: the three pals stand on the cream as flat paper, below the sentence. */
@@ -358,44 +345,62 @@ main { position: relative; isolation: isolate; }
   column-gap: clamp(40px, 7vw, 120px);
 }
 .north-figure { margin: 0; justify-self: end; width: min(100%, 460px); }
-/* A printed photo card in a paper mount, with a pen line round it. A mouse tilts it toward itself in 3D (the
-   angles come from js/main.js through a spring), a sheen of light slides over the print, and the shadow falls the
-   other way. Touch and reduced motion: a steady card that only answers a press. */
+/* The portrait in Resonance's own picture shape: no frame and no outline, the photo itself cut to a wobbly,
+   organic curve (OrganicImage: wobRect, the picture bleeding past the box so the bulges land on pixels). Its depth
+   comes from three things at once: a mouse tilts the whole cut-out toward itself in 3D through a spring, the photo
+   slides a little the other way inside the curve (so it sits deeper than its own edge, as through a window), and a
+   soft shadow of the same curve falls away from the side that lifts. Touch and reduced motion: still, and a press
+   only nudges it. */
 .portrait {
   --rx: 0deg;
   --ry: 0deg;
   --tilt: 0;
+  --tx: 0;
+  --ty: 0;
   --sx: 50%;
   --sy: 30%;
   --shx: 0px;
   --shy: 0px;
   position: relative;
   display: block;
-  border-radius: 22px;
   text-decoration: none;
   color: inherit;
   transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(calc(var(--tilt) * -4px));
-  transform-style: preserve-3d;
   transition: scale 260ms var(--ease-settle);
   will-change: transform;
+  filter:
+    drop-shadow(0 2px 3px oklch(40% 0.05 60 / 0.14))
+    drop-shadow(calc(var(--shx) * 2) calc(18px + var(--shy) * 2 + var(--tilt) * 6px) calc(16px + var(--tilt) * 6px) oklch(40% 0.06 55 / calc(0.2 + var(--tilt) * 0.06)));
 }
 .portrait-frame {
+  --bleed: 0px;
   position: relative;
   display: block;
   aspect-ratio: 4 / 5;
-  overflow: hidden;
   border-radius: 20px;
-  background: oklch(92% 0.025 75);
-  box-shadow:
-    0 1px 0 oklch(100% 0 0 / 0.6) inset,
-    0 2px 4px -1px oklch(40% 0.05 60 / 0.12),
-    calc(var(--shx) * 2) calc(28px + var(--shy) * 2 + var(--tilt) * 8px) calc(56px + var(--tilt) * 14px) -30px oklch(40% 0.06 55 / calc(0.42 + var(--tilt) * 0.08));
+  overflow: hidden;
 }
-.portrait-frame img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
-/* Light on the print: a broad soft glow where the card turns toward the light, a faint warm edge across it. */
-.portrait-sheen {
+/* Until it is measured, a rounded box; then the organic curve, with the picture bleeding past the box. */
+.portrait-frame[data-shaped] { border-radius: 0; overflow: visible; }
+.portrait-photo {
+  position: absolute;
+  inset: calc(-1 * var(--bleed));
+  overflow: hidden;
+}
+.portrait-photo img {
   position: absolute;
   inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  scale: 1.06;
+  translate: calc(var(--tx) * -9px) calc(var(--ty) * -9px);
+}
+/* Light on the print: a broad soft glow where the photo turns toward the light, a faint warm edge across it. */
+.portrait-sheen {
+  position: absolute;
+  inset: calc(-1 * var(--bleed));
   pointer-events: none;
   opacity: calc(var(--tilt) * 0.9);
   background:
@@ -403,13 +408,11 @@ main { position: relative; isolation: isolate; }
     linear-gradient(calc(115deg + var(--ry) * 3), transparent 30%, oklch(98% 0.03 80 / 0.1) 46%, transparent 60%);
   mix-blend-mode: soft-light;
 }
-.portrait-line { position: absolute; inset: -7px; width: calc(100% + 14px); height: calc(100% + 14px); overflow: visible; pointer-events: none; color: color-mix(in oklch, var(--ink) 38%, transparent); }
 .portrait:focus-visible { outline-offset: 10px; border-radius: 24px; }
 .portrait:active { scale: 0.985; }
 /* The hint that it goes somewhere: a small paper tag, there on hover. */
 .portrait-hint {
   position: absolute;
-  transform: translateZ(28px);
   right: 14px;
   bottom: 14px;
   display: inline-flex;
@@ -627,30 +630,20 @@ html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style:
 .foot-links a {
   display: inline-flex;
   align-items: center;
+  gap: 10px;
   min-height: 46px;
-  padding: 10px 18px;
+  padding: 10px 16px;
   font-size: 15px;
   text-decoration: none;
   color: var(--on-night);
   transition: color 300ms;
 }
-.foot-links a .o-label { gap: 10px; }
+
 .foot-links .icon, .foot-links .icon svg { width: 20px; height: 20px; color: var(--terracotta-light); }
-/* Resonance's organic button on the night paper: a faint face, a warm-linen pen outline, and on hover a warm
-   terracotta-cream ink wash brushed in from where the pointer came. */
-.o-btn[data-variant='night'] {
-  --o-fill: oklch(100% 0 0 / 0.035);
-  --o-wash-color: oklch(74% 0.07 55 / 0.24);
-  color: var(--on-night);
-}
-.o-btn[data-variant='night'] .o-fill {
-  stroke: oklch(90% 0.03 75 / 0.32);
-  stroke-width: 1.3px;
-  vector-effect: non-scaling-stroke;
-  transition: stroke 400ms var(--ease-settle);
-}
-.o-btn[data-variant='night'] .o-grain { display: none; }
-.o-btn[data-variant='night']:hover .o-fill, .o-btn[data-variant='night']:focus-visible .o-fill { stroke: oklch(88% 0.06 60 / 0.62); }
+/* Ghost links on the night paper (Resonance's bare control): no face, no outline; a pointer brushes a warm
+   terracotta-cream ink wash into a wobbly shape under the words. */
+.foot-links a.o-bare { --o-wash-color: oklch(74% 0.07 55 / 0.22); }
+.foot-links a:focus-visible { outline: 2px solid oklch(88% 0.06 60 / 0.7); outline-offset: 2px; border-radius: 12px; }
 .foot-links a:hover, .foot-links a:focus-visible { color: oklch(97% 0.03 75); }
 .foot-stage { pointer-events: none; }
 .copy { margin-top: 18px; font-size: 13px; color: var(--on-night-soft); letter-spacing: 0.04em; text-shadow: 0 1px 10px oklch(18% 0.02 50 / 0.9); }
@@ -713,7 +706,7 @@ html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style:
   .pal[data-loaded] { animation: none; }
   .pal .pup__eye-open, .pal .pup__eye-shut, .pal .pup__wave, .meet-waves path { animation: none !important; }
   .pen-mark[data-drawn] path { transition: none; }
-  .foot-scene canvas, .foot-links a, .o-btn[data-variant='night'] .o-fill { transition: none; }
+  .foot-scene canvas, .foot-links a, .lang-wash[data-ready] { transition: none; }
   .visit .arrow { transition: none; }
   .portrait, .portrait-hint, .north-more .arrow svg { transition: none; }
   .portrait { transform: none; }

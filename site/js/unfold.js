@@ -108,6 +108,7 @@ const GLSL_LIGHT = /* glsl */ `
   uniform vec3 uCreamS;
   uniform float uFog;
   uniform float uFogFrom;
+  uniform float uFogKeep;
   uniform sampler2D uFibre;
 
   vec3 ambient(vec3 n) { return mix(uBounce, uSky, n.y * 0.5 + 0.5); }
@@ -123,9 +124,11 @@ const GLSL_LIGHT = /* glsl */ `
     vec3 k = vec3(0.92);
     return mix(c, k + (1.0 - k) * (1.0 - exp(-(c - k) / (1.0 - k))), step(k, c));
   }
+  // uFogKeep: how far a surface holds out against the haze. The floor melts into it; the pals stand nearer the
+  // lens than the haze ever reaches, so they stay crisp at any distance the shot puts them.
   vec3 finish(vec3 lin, float dist) {
     vec3 s = toSRGB(shoulder(lin));
-    float d = max(dist - uFogFrom, 0.0) * uFog;
+    float d = max(dist - uFogFrom - uFogKeep, 0.0) * uFog;
     return mix(s, uCreamS, 1.0 - exp(-d * d));
   }
 `;
@@ -298,7 +301,7 @@ const TORSO_FRAG = /* glsl */ `
 
 // ── the paper's fibre, drawn once on a canvas ───────────────────────────
 
-function makeFibre(size) {
+export function makeFibre(size) {
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const g = c.getContext('2d');
@@ -447,6 +450,7 @@ function buildPal(slug, tex, shared, seg, seed) {
     uBack: { value: new THREE.Color(PAPER[slug]) },
     uWarmCol: { value: new THREE.Color(GLOW) },
     uWarm: { value: 0 },
+    uFogKeep: { value: 8 },
   };
   const root = new THREE.Group();
   const core = new THREE.Group();
@@ -577,6 +581,50 @@ function buildPal(slug, tex, shared, seg, seed) {
 
 // ── the scene ───────────────────────────────────────────────────────────
 
+// ── the pals, for another scene ─────────────────────────────────────────
+
+const PART_NAMES = ['torso', 'deco', 'arm-l', 'arm-r', 'leg-l', 'leg-r', 'eye-l', 'eye-r', 'eye-l-shut', 'eye-r-shut', 'cheeks', 'mouth'];
+
+/** Loads the pals' parts (assets/mascots/) for openPal: resolves to the same texture map buildPal reads. */
+export async function loadPalTextures(slugs = ['tuck', 'tag', 'card']) {
+  const loader = new THREE.TextureLoader();
+  const base = new URL('../assets/mascots/', import.meta.url);
+  const tex = {};
+  await Promise.all(
+    slugs.flatMap((s) =>
+      PART_NAMES.map((n) =>
+        loader.loadAsync(new URL(`${s}/${n}.webp`, base).href).then((t) => {
+          t.colorSpace = THREE.NoColorSpace;
+          t.anisotropy = 4;
+          tex[`${s}/${n}`] = t;
+        }),
+      ),
+    ),
+  );
+  return tex;
+}
+
+/**
+ * A Paper Pal fully open and standing, built from the very parts, textures and shaders of the hero, for another
+ * scene (the foot's boat). `shared` is that scene's light (the uniforms GLSL_LIGHT reads). Its root stands on the
+ * ground at its origin; the hinges (armL, armR, …) are there to move.
+ */
+export function openPal(slug, tex, shared, { seg = 30, seed = 7 } = {}) {
+  const pal = buildPal(slug, tex, shared, seg, seed);
+  pal.torsoU.uUnfold.value = 1;
+  pal.torso.position.z = 0;
+  for (const part of [pal.legL, pal.legR, pal.armL, pal.armR, pal.deco, ...pal.face]) {
+    part.g.position.copy(part.rest);
+    part.g.rotation.set(0, 0, 0);
+    part.g.scale.set(1, 1, 1);
+    part.mat.uniforms.uShow.value = 1;
+  }
+  pal.shutL.mat.uniforms.uShow.value = 0;
+  pal.shutR.mat.uniforms.uShow.value = 0;
+  pal.core.position.set(pal.T.x, pal.T.y, 0);
+  return pal;
+}
+
 export function startUnfold(host, { still = false, onReady } = {}) {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
@@ -613,6 +661,7 @@ export function startUnfold(host, { still = false, onReady } = {}) {
     uCreamS: { value: srgb(MIST) },
     uFog: { value: 0.085 },
     uFogFrom: { value: 7.5 },
+    uFogKeep: { value: 0 },
     uFibre: { value: makeFibre(coarse ? 256 : 512) },
   };
 

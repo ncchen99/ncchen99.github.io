@@ -1,20 +1,23 @@
 /**
- * 暮色微光 Dusk Lantern: the foot of the page as one small evening scene.
+ * 暮色微光 Dusk Boat: the foot of the page as one small evening scene.
  *
- * The day the page began with (afternoon sun on the paper water, Page 1) has gone down. A folded paper lantern
- * floats on still dark water, lit from inside; the sky behind it keeps a last band of amber at the horizon and
- * deepens to the foot's own night colour at the top, exactly, so the wavy paper edge above it has no seam. The
- * lantern's light lies on the water as a broken, shimmering path toward you (an analytic reflection of a glowing
- * body through the moving water normals, plus a glitter of the flame on the wave facets). It bobs and sends out a
- * slow ring now and then; a tap on the water or the lantern sends one of your own and makes the flame breathe
- * brighter. The palette is the site's own quiet ink-paper night: only a muted warm-linen mist on the horizon, and
- * a candle of warm cream (#f5e2c6) rather than a fiery orange.
+ * The day the page began with (afternoon sun on the paper water, Page 1) has gone down. A folded paper boat floats
+ * on still dark water with the three Paper Pals aboard, open and awake (the very cut-outs of Page 1, js/unfold.js):
+ * 摺摺 at the bow and 牽牽 at the stern paddle together, 聆聆 in the middle sways and now and then waves to you,
+ * under the little paper lantern hanging from a bamboo pole over the bow. The lantern's
+ * light warms the paper and lies on the water as a broken, shimmering path toward you (an analytic reflection of a
+ * glowing body through the moving water normals, plus a glitter of the flame on the wave facets); the boat itself
+ * is mirrored in the water, faint and rippled. Every stroke of a paddle sends out a small ring; a tap on the boat
+ * makes the pals hop and the flame breathe brighter, a tap on the water sends a ring of your own. The sky is the
+ * site's own quiet ink-paper night, with only a muted warm-linen mist on the horizon, and the candle is warm cream
+ * (#f5e2c6).
  *
  * The page tells the scene where the open space is (the .foot-stage element): the camera's lens is shifted so the
- * lantern sits there on any window. Renders only while the foot is on screen; under reduced motion a single still
+ * boat sits there on any window. Renders only while the foot is on screen; under reduced motion a single still
  * frame. Without WebGL the foot is a quiet CSS dusk gradient with every link as it is (css/site.css).
  */
 import * as THREE from './vendor/three.module.min.js';
+import { loadPalTextures, openPal, makeFibre } from './unfold.js';
 
 const MAX_RINGS = 8;
 
@@ -157,6 +160,126 @@ const WOOD_FRAG = /* glsl */ `
     gl_FragColor = vec4(c, 1.0);
   }
 `;
+
+// Folded paper at night: a dim warm ambient from the sky, the lantern's light on the faces turned to it and through
+// the thin paper on the faces turned away, a cool rim from the dusk, and handmade fibres. The same material draws
+// the boat's reflection (uMirror): only what lies under the water line, rippled, faint and fading with depth.
+const PAPER_VERT = /* glsl */ `
+  uniform float uMirror;
+  uniform float uTime;
+  varying vec3 vN;
+  varying vec3 vWorld;
+  varying vec3 vLocal;
+  void main() {
+    vLocal = position;
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    if (uMirror > 0.5) {
+      float dep = max(-w.y, 0.0);
+      w.x += sin(w.z * 17.0 + w.x * 5.0 + uTime * 1.7) * 0.06 * dep;
+      w.z += cos(w.x * 13.0 - uTime * 1.3) * 0.03 * dep;
+    }
+    vWorld = w.xyz;
+    vN = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }
+`;
+const PAPER_FRAG = /* glsl */ `
+  ${GLSL_SKY}
+  uniform vec3 uLamp;
+  uniform float uGlowAmt;
+  uniform vec3 uBase;
+  uniform float uInk;
+  uniform float uThin;
+  uniform float uMirror;
+  uniform float uTime;
+  varying vec3 vN;
+  varying vec3 vWorld;
+  varying vec3 vLocal;
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+  }
+  void main() {
+    if (uMirror < 0.5 && vWorld.y < -0.003) discard;
+    if (uMirror > 0.5 && vWorld.y > 0.0) discard;
+    vec3 v = normalize(cameraPosition - vWorld);
+    vec3 n = normalize(vN);
+    if (dot(n, v) < 0.0) n = -n;
+    vec3 L = uLamp - vWorld;
+    float d = length(L);
+    L /= d;
+    float fall = 1.0 / (1.0 + d * d * 2.6);
+    float ndl = dot(n, L);
+    vec3 lampC = vec3(0.96, 0.84, 0.68) * uGlowAmt;
+    vec3 amb = mix(vec3(0.26, 0.23, 0.215), vec3(0.4, 0.37, 0.35), n.y * 0.5 + 0.5);
+    vec3 c = uBase * amb;
+    // A soft fill from the open sky in front, so the paper's folds read even away from the lantern.
+    c += uBase * vec3(0.16, 0.15, 0.15) * max(dot(n, normalize(vec3(0.25, 0.55, 1.0))), 0.0);
+    c += uBase * lampC * max(ndl, 0.0) * 1.35 * fall;
+    c += uBase * lampC * max(-ndl, 0.0) * uThin * fall;
+    float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+    c += skyDir(reflect(-v, n)) * rim * 0.3;
+    // Ink (the eyes): a wet little catchlight of the lantern.
+    c += lampC * pow(max(dot(reflect(-L, n), v), 0.0), 36.0) * 0.9 * fall * uInk;
+    float fib = 0.93 + 0.1 * noise(vLocal.xy * 70.0 + vLocal.z * 41.0) + 0.04 * noise(vLocal.zy * 23.0);
+    c *= mix(fib, 1.0, uInk);
+    if (uMirror > 0.5) {
+      float a = 0.34 * exp(vWorld.y * 6.0) * (0.65 + 0.35 * noise(vWorld.xz * vec2(7.0, 26.0) + uTime * vec2(0.4, -0.6)));
+      gl_FragColor = vec4(c * 0.6, a);
+      return;
+    }
+    // Paper that touches the water darkens a little where it is wet.
+    c *= mix(0.72, 1.0, smoothstep(0.0, 0.03, vWorld.y));
+    gl_FragColor = vec4(c, 1.0);
+  }
+`;
+
+/**
+ * The boat: a classic folded paper boat's hull, long and narrow, its ends drawn up into crisp points, its sides
+ * a few flat folded panels (flat normals, so every fold shows), and the cuff of paper folded down along the top.
+ */
+function hullGeometry() {
+  const S = 8;
+  const LH = 0.62;
+  const WM = 0.2;
+  const GM = 0.13;
+  const TIP = 0.17;
+  const st = [];
+  for (let i = 0; i <= S; i++) {
+    const u = -1 + (2 * i) / S;
+    const a = Math.abs(u);
+    const W = WM * Math.pow(Math.max(0, 1 - Math.pow(a, 2.2)), 0.75);
+    const G = GM + TIP * a * a * a;
+    const B = W * 0.42;
+    const Y0 = -0.035 + 0.1 * Math.pow(a, 2.5);
+    const c = 0.03 * (W / WM);
+    const x = u * LH;
+    st.push([
+      [x, G - 0.055, -(W + c)],
+      [x, G, -W],
+      [x, Y0, -B],
+      [x, Y0, B],
+      [x, G, W],
+      [x, G - 0.055, W + c],
+    ]);
+  }
+  const pos = [];
+  for (let i = 0; i < S; i++) {
+    for (let k = 0; k < 5; k++) {
+      const a = st[i][k];
+      const b = st[i + 1][k];
+      const c = st[i + 1][k + 1];
+      const d = st[i][k + 1];
+      pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
 
 function lanternGeometry(R0, H, N, M) {
   // A barrel of paper pleated into N folds (a zig-zag round it), M rings high.
@@ -344,7 +467,7 @@ export function startFooterScene(foot, host, { still = false } = {}) {
         vec3 r = reflect(-v, n);
         vec3 c = mix(uDeep, skyDir(r), fres);
 
-        // The lantern's light on the water: a warm pool around it…
+        // The boat lantern's light on the water: a warm pool around it…
         vec3 Lv = uLamp - vWorld;
         float ld = length(Lv);
         vec3 L = Lv / ld;
@@ -357,8 +480,8 @@ export function startFooterScene(foot, host, { still = false } = {}) {
           vec3 q = toL - r * along;
           q.y *= 0.78;
           float miss = length(q);
-          float body = smoothstep(0.26, 0.08, miss);
-          float halo = exp(-miss * miss / 0.18);
+          float body = smoothstep(0.17, 0.045, miss);
+          float halo = exp(-miss * miss / 0.1);
           c += vec3(0.96, 0.86, 0.72) * (body * 0.7 + halo * 0.12) * uGlowAmt * (0.35 + 0.65 * fres * 4.0);
         }
         // …and the glitter of the flame on the wave facets, a path stretching toward you.
@@ -382,66 +505,227 @@ export function startFooterScene(foot, host, { still = false } = {}) {
   water.rotation.x = -Math.PI / 2;
   scene.add(water);
 
-  // ── the lantern ──
-  const lantern = new THREE.Group();
-  const R0 = 0.24;
-  const LH = 0.46;
-  const { geo: paperGeo, rTop, rBot } = lanternGeometry(R0, LH, 11, 10);
-  const paperMat = new THREE.ShaderMaterial({
+  // ── the boat, its crew and its lantern (built twice: once for real, once for its reflection) ──
+  const BOAT_YAW = -0.42;
+  let boatScale = 1.4;
+  const LH = 0.12;
+  const hullGeo = hullGeometry();
+  const shaftGeo = new THREE.CylinderGeometry(0.0065, 0.0065, 0.4, 6);
+  const bladeGeo = new THREE.SphereGeometry(1, 10, 8);
+  const poleGeo = new THREE.TubeGeometry(
+    new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.44, 0.1, 0),
+      new THREE.Vector3(0.5, 0.36, 0),
+      new THREE.Vector3(0.57, 0.55, 0),
+      new THREE.Vector3(0.68, 0.62, 0),
+      new THREE.Vector3(0.79, 0.6, 0),
+    ]),
+    24,
+    0.0075,
+    6,
+  );
+  const POLE_TIP = new THREE.Vector3(0.79, 0.6, 0);
+  const threadGeo = new THREE.CylinderGeometry(0.0022, 0.0022, 0.05, 4);
+  const { geo: paperGeo, rTop, rBot } = lanternGeometry(0.068, LH, 8, 6);
+  const rimTopGeo = new THREE.CylinderGeometry(rTop * 1.05, rTop * 1.05, 0.012, 20);
+  const rimBotGeo = new THREE.CylinderGeometry(rBot * 1.06, rBot * 1.06, 0.014, 20);
+
+  // The crew: Page 1's Paper Pals, open and standing in the boat (their legs hidden by its sides).
+  const CREW = [
+    { slug: 'tuck', x: 0.3, paddles: true, seed: 11 }, // 摺摺 Tuck, at the bow
+    { slug: 'card', x: -0.03, paddles: false, seed: 29 }, // 聆聆 Nod, the passenger
+    { slug: 'tag', x: -0.36, paddles: true, seed: 47 }, // 牽牽 Twine, at the stern
+  ];
+  const PAL_SCALE = 0.23;
+  // They stand a little above the water line inside the hull, so its sides hide their legs.
+  const floorAt = (x) => 0.05 + 0.1 * Math.pow(Math.abs(x / 0.62), 2.5);
+  const geometries = [hullGeo, shaftGeo, bladeGeo, poleGeo, threadGeo, paperGeo, rimTopGeo, rimBotGeo];
+
+  const mats = new Map();
+  function paperMat(rgb, { ink = 0, thin = 0.3 } = {}, mirror = false) {
+    const key = `${rgb.join()}|${ink}|${thin}|${mirror}`;
+    if (!mats.has(key)) {
+      mats.set(
+        key,
+        new THREE.ShaderMaterial({
+          uniforms: {
+            ...skyU,
+            ...shared,
+            uBase: { value: new THREE.Vector3(...rgb) },
+            uInk: { value: ink },
+            uThin: { value: thin },
+            uMirror: { value: mirror ? 1 : 0 },
+          },
+          vertexShader: PAPER_VERT,
+          fragmentShader: PAPER_FRAG,
+          side: THREE.DoubleSide,
+          transparent: mirror,
+        }),
+      );
+    }
+    return mats.get(key);
+  }
+  const lanternMat = new THREE.ShaderMaterial({
     uniforms: { ...shared, uH: { value: LH } },
     vertexShader: LANTERN_VERT,
     fragmentShader: LANTERN_FRAG,
     side: THREE.DoubleSide,
-  });
-  const paper = new THREE.Mesh(paperGeo, paperMat);
-  paper.position.y = 0.09;
-  lantern.add(paper);
-  const woodMat = new THREE.ShaderMaterial({
-    uniforms: { ...skyU, ...shared, uBase: { value: new THREE.Vector3(0.2, 0.13, 0.09) } },
-    vertexShader: WOOD_VERT,
-    fragmentShader: WOOD_FRAG,
   });
   const inkMat = new THREE.ShaderMaterial({
     uniforms: { ...skyU, ...shared, uBase: { value: new THREE.Vector3(0.12, 0.08, 0.06) } },
     vertexShader: WOOD_VERT,
     fragmentShader: WOOD_FRAG,
   });
-  // Rims: a dark lacquered hoop top and bottom.
-  const rimTop = new THREE.Mesh(new THREE.CylinderGeometry(rTop * 1.02, rTop * 1.02, 0.03, 32, 1, true), inkMat);
-  rimTop.position.y = 0.09 + LH;
-  const capTop = new THREE.Mesh(new THREE.CylinderGeometry(rTop * 1.02, rTop * 1.02, 0.008, 32), inkMat);
-  capTop.position.y = 0.09 + LH + 0.012;
-  const rimBot = new THREE.Mesh(new THREE.CylinderGeometry(rBot * 1.03, rBot * 1.03, 0.035, 32), inkMat);
-  rimBot.position.y = 0.09;
-  // A little handle of bent wire.
-  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.006, 6, 24, Math.PI), inkMat);
-  handle.position.y = 0.09 + LH + 0.015;
-  // The raft it floats on: a square of dark wood with a frame of four laths.
-  const raft = new THREE.Group();
-  const slab = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.045, 0.62), woodMat);
-  slab.position.y = 0.035;
-  raft.add(slab);
-  for (const [x, z, w, d] of [
-    [0, 0.29, 0.66, 0.05],
-    [0, -0.29, 0.66, 0.05],
-    [0.29, 0, 0.05, 0.56],
-    [-0.29, 0, 0.05, 0.56],
-  ]) {
-    const lath = new THREE.Mesh(new THREE.BoxGeometry(w, 0.035, d), inkMat);
-    lath.position.set(x, 0.07, z);
-    raft.add(lath);
+
+  const HULL = [0.93, 0.88, 0.8];
+  const KRAFT = [0.8, 0.68, 0.53];
+  const BAMBOO = [0.34, 0.25, 0.16];
+
+  function buildBoat(mirror) {
+    const m = (rgb, o) => paperMat(rgb, o, mirror);
+    const root = new THREE.Group();
+    root.rotation.order = 'YXZ';
+    root.add(new THREE.Mesh(hullGeo, m(HULL, { thin: 0.5 })));
+    const crew = CREW.map((c) => {
+      // Each stands turned toward you, as the cut-outs do on Page 1; the pal itself is added once its parts load.
+      const seat = new THREE.Group();
+      seat.position.set(c.x, floorAt(c.x), 0);
+      seat.rotation.y = -BOAT_YAW;
+      root.add(seat);
+      let paddle = null;
+      if (c.paddles) {
+        // The paddle, held on the side toward you and pulled through the water beside the boat.
+        paddle = new THREE.Group();
+        paddle.position.set(c.x + 0.04, 0.2, 0.19);
+        const shaft = new THREE.Mesh(shaftGeo, m(KRAFT, { thin: 0 }));
+        shaft.position.y = -0.13;
+        const blade = new THREE.Mesh(bladeGeo, m(KRAFT, { thin: 0.2 }));
+        blade.scale.set(0.009, 0.07, 0.036);
+        blade.position.y = -0.3;
+        const tip = new THREE.Object3D();
+        tip.position.y = -0.34;
+        paddle.add(shaft, blade, tip);
+        paddle.userData.tip = tip;
+        root.add(paddle);
+      }
+      return { ...c, seat, paddle, pal: null, blinkAt: 1 + Math.random() * 3, blinkTill: 0 };
+    });
+    // The lantern, hung from a bamboo pole over the bow; it sways from the pole's tip.
+    root.add(new THREE.Mesh(poleGeo, m(BAMBOO, { thin: 0 })));
+    const hang = new THREE.Group();
+    hang.position.copy(POLE_TIP);
+    root.add(hang);
+    const lamp = new THREE.Object3D();
+    lamp.position.y = -0.05 - LH * 0.55;
+    hang.add(lamp);
+    if (!mirror) {
+      const thread = new THREE.Mesh(threadGeo, inkMat);
+      thread.position.y = -0.025;
+      const paper = new THREE.Mesh(paperGeo, lanternMat);
+      paper.position.y = -0.05 - LH;
+      const rimT = new THREE.Mesh(rimTopGeo, inkMat);
+      rimT.position.y = -0.05;
+      const rimB = new THREE.Mesh(rimBotGeo, inkMat);
+      rimB.position.y = -0.05 - LH;
+      hang.add(thread, paper, rimT, rimB);
+    }
+    if (mirror) root.traverse((o) => (o.renderOrder = -4));
+    return { root, crew, hang, lamp };
   }
-  lantern.add(rimTop, capTop, rimBot, handle, raft);
-  lantern.rotation.y = 0.35;
-  scene.add(lantern);
+  const boat = buildBoat(false);
+  const ghost = buildBoat(true);
+  const mirrorWrap = new THREE.Group();
+  mirrorWrap.scale.y = -1;
+  mirrorWrap.add(ghost.root);
+  scene.add(boat.root, mirrorWrap);
+
+  // The pals' light here: the lantern as their sun (its direction set each frame), a dim warm night around them.
+  const palLight = {
+    uTime: shared.uTime,
+    uSun: { value: new THREE.Vector3(0.5, 0.6, 0.6).normalize() },
+    uSunCol: { value: new THREE.Vector3(0.78, 0.62, 0.46) },
+    uSky: { value: new THREE.Vector3(0.3, 0.29, 0.3) },
+    uBounce: { value: new THREE.Vector3(0.24, 0.2, 0.17) },
+    uCreamS: { value: new THREE.Color(night.x, night.y, night.z) },
+    uFog: { value: 0 },
+    uFogFrom: { value: 0 },
+    uFogKeep: { value: 0 },
+    uFibre: { value: makeFibre(256) },
+  };
+  let palTex = null;
+  let gone = false;
+  loadPalTextures(CREW.map((c) => c.slug))
+    .then((tex) => {
+      if (gone) return;
+      palTex = tex;
+      for (const c of boat.crew) {
+        c.pal = openPal(c.slug, tex, palLight, { seg: coarse ? 22 : 30, seed: c.seed });
+        c.pal.root.scale.setScalar(PAL_SCALE);
+        c.seat.add(c.pal.root);
+      }
+      wake();
+    })
+    .catch(() => {});
+  water.renderOrder = -5;
+  // The water draws no depth: what lies under it is cut away by the paper itself (and the reflection drawn there).
+  waterMat.depthWrite = false;
+
   const sprite = glowSprite(128);
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: sprite, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.5 }));
-  halo.scale.setScalar(1.25);
+  halo.scale.setScalar(0.8);
   const haloWide = new THREE.Sprite(new THREE.SpriteMaterial({ map: sprite, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.12 }));
-  haloWide.scale.setScalar(4.2);
+  haloWide.scale.setScalar(3.2);
   scene.add(halo, haloWide);
 
-  // ── embers / fireflies at many depths, a few right in front of the name ──
+  const ease = (t) => t * t * (3 - 2 * t);
+  /** A paddle's stroke at phase p (0–1): a long pull back through the water, then lifted out and swung forward. */
+  function strokeAt(p) {
+    if (p < 0.45) return [0.55 - 1.05 * ease(p / 0.45), 0.04];
+    const s = (p - 0.45) / 0.55;
+    return [-0.5 + 1.05 * ease(s), Math.sin(Math.PI * s) * 0.8 + 0.04];
+  }
+  const tipW = new THREE.Vector3();
+  let lastPhase = 0;
+  function poseBoat(rig, t, bob, roll, pitch, yaw, phase, live) {
+    // Centred on the span from the stern to the lantern, not on the hull alone.
+    rig.root.position.set(-0.08 * boatScale, bob - 0.01, 0);
+    rig.root.scale.setScalar(boatScale);
+    rig.root.rotation.set(roll, BOAT_YAW + yaw, pitch);
+    const [sweep, lift] = strokeAt(phase);
+    const jump = Math.max(0, hop.x);
+    for (const c of rig.crew) {
+      c.seat.position.y = floorAt(c.x) + jump * (c.paddles ? 1 : 1.2);
+      if (c.paddle) {
+        c.paddle.rotation.set(-(0.2 + lift), 0, sweep);
+        // Leaning into the stroke, in its own plane.
+        c.seat.rotation.set(0, -BOAT_YAW, live ? -sweep * 0.07 : 0);
+      } else {
+        c.seat.rotation.set(0, -BOAT_YAW + (live ? Math.sin(t * 0.5) * 0.12 : 0), live ? Math.sin(t * 0.8) * 0.04 : 0);
+      }
+      const pal = c.pal;
+      if (!pal) continue;
+      if (c.paddles) {
+        // Both hands on the paddle: the arms swing with its stroke.
+        pal.armL.g.rotation.z = 0.5 + sweep * 0.55;
+        pal.armR.g.rotation.z = -0.5 + sweep * 0.55;
+      } else {
+        // 聆聆 waves to you now and then.
+        const w = live ? Math.max(0, Math.sin(t * 0.55) * 3 - 2) : 0;
+        pal.armL.g.rotation.z = -w * (1.7 + Math.sin(t * 9) * 0.3) - Math.sin(t * 1.3) * 0.05;
+        pal.armR.g.rotation.z = Math.sin(t * 1.3) * 0.05;
+      }
+      if (live && t > c.blinkAt) {
+        c.blinkAt = t + 2.4 + Math.random() * 3.6;
+        c.blinkTill = t + 0.13;
+      }
+      const shut = live && t < c.blinkTill;
+      pal.eyeL.mat.uniforms.uShow.value = pal.eyeR.mat.uniforms.uShow.value = shut ? 0 : 1;
+      pal.shutL.mat.uniforms.uShow.value = pal.shutR.mat.uniforms.uShow.value = shut ? 1 : 0;
+    }
+    rig.hang.rotation.set(-roll * 0.8 + (live ? Math.sin(t * 1.1) * 0.05 : 0), 0, -pitch * 0.8 + (live ? Math.sin(t * 0.9 + 1) * 0.07 : 0));
+  }
+
+  // ── embers / fireflies at many depths, a few drifting close past the lens ──
   const EMBERS = coarse ? 34 : 64;
   const emberGeo = new THREE.BufferGeometry();
   {
@@ -508,9 +792,9 @@ export function startFooterScene(foot, host, { still = false } = {}) {
   const glide = sp(1);
   const boost = sp(0);
   const rock = sp(0);
+  const hop = sp(0);
   const ptr = { x: sp(0), y: sp(0), tx: 0, ty: 0 };
   const rings = [];
-  let nextRing = 1.2;
   let visible = false;
   let raf = 0;
   let last = 0;
@@ -521,7 +805,7 @@ export function startFooterScene(foot, host, { still = false } = {}) {
     if (rings.length > MAX_RINGS) rings.shift();
   }
 
-  /** The shot: the lens is shifted so the lantern stands in the stage's open space, sized to it. */
+  /** The shot: the lens is shifted so the boat stands in the stage's open space, sized to it. */
   const vFrame = { H: 1, cy: 0.5 };
   function layout() {
     const sTop = stage.top * h;
@@ -529,8 +813,12 @@ export function startFooterScene(foot, host, { still = false } = {}) {
     const sh = Math.max(120, sBot - sTop);
     vFrame.H = sh * 1.85;
     waterU.uQuietY.value = Math.max(0.12, 1 - stage.bottom + 0.02);
-    // The lantern sits a little below the middle of the open space, with quiet sky above it.
+    // The boat sits a little below the middle of the open space, with quiet sky above it.
     vFrame.cy = sTop + sh * 0.62;
+    // The boat, its paddles and its lantern span about 1.55 of its own units across; on a narrow window it is
+    // drawn smaller so the lantern never leaves the frame.
+    const across = (w * 2 * 6.6 * Math.tan((camera.fov * Math.PI) / 360)) / vFrame.H;
+    boatScale = Math.min(1.4, (across * 0.8) / 1.55);
     camera.aspect = w / vFrame.H;
     camera.setViewOffset(w, vFrame.H, 0, vFrame.H / 2 - vFrame.cy, w, h);
     camera.updateProjectionMatrix();
@@ -563,20 +851,32 @@ export function startFooterScene(foot, host, { still = false } = {}) {
     // The flame: a slow breath and a little flicker; a tap makes it breathe brighter.
     const flick = still ? 0 : Math.sin(now * 7.3) * 0.02 + Math.sin(now * 11.7 + 1.3) * 0.015 + Math.sin(now * 1.1) * 0.035;
     shared.uGlowAmt.value = 1 + flick + Math.max(0, boost.x) * 0.45;
-    // Afloat: it rides the swell and rocks a touch.
-    const bob = still ? 0 : Math.sin(now * 0.9) * 0.012 + Math.sin(now * 1.37 + 2) * 0.006;
-    lantern.position.y = bob - 0.012;
-    lantern.rotation.z = (still ? 0 : Math.sin(now * 0.7) * 0.03) + rock.x * 0.6;
-    lantern.rotation.x = (still ? 0 : Math.sin(now * 0.83 + 1) * 0.022) + rock.x * 0.25;
-    LAMP.set(0, 0.09 + LH * 0.42 + bob, 0);
+    spring(hop, 0, 9, 0.35, dt);
+    // Afloat: the boat rides the swell and rocks a touch, and the crew paddle together.
+    const live = !still;
+    const bob = live ? Math.sin(now * 0.9) * 0.012 + Math.sin(now * 1.37 + 2) * 0.006 : 0;
+    const roll = (live ? Math.sin(now * 0.7) * 0.025 : 0) + rock.x * 0.5;
+    const pitch = (live ? Math.sin(now * 0.83 + 1) * 0.018 : 0) + rock.x * 0.15;
+    const yaw = live ? Math.sin(now * 0.21) * 0.05 : 0;
+    const phase = live ? (now / 2.5) % 1 : 0.22;
+    poseBoat(boat, now, bob, roll, pitch, yaw, phase, live);
+    poseBoat(ghost, now, bob, roll, pitch, yaw, phase, live);
+    boat.root.updateMatrixWorld(true);
+    boat.lamp.getWorldPosition(LAMP);
+    palLight.uSun.value.set(LAMP.x, LAMP.y + 0.3, LAMP.z + 1.2).normalize();
     halo.position.copy(LAMP);
     haloWide.position.copy(LAMP);
-    halo.material.opacity = 0.34 * shared.uGlowAmt.value;
-    haloWide.material.opacity = 0.07 * shared.uGlowAmt.value;
-    if (!still && now > nextRing) {
-      addRing(0, 0, 0.008);
-      nextRing = now + 3.6 + Math.random() * 1.6;
+    halo.material.opacity = 0.42 * shared.uGlowAmt.value;
+    haloWide.material.opacity = 0.08 * shared.uGlowAmt.value;
+    // Each paddle that bites into the water sends out a small ring.
+    if (live && phase < lastPhase) {
+      for (const c of boat.crew) {
+        if (!c.paddle) continue;
+        c.paddle.userData.tip.getWorldPosition(tipW);
+        addRing(tipW.x, tipW.z, 0.006);
+      }
     }
+    lastPhase = phase;
     const R = waterU.uRings.value;
     for (let i = 0; i < MAX_RINGS; i++) {
       const r = rings[i];
@@ -636,12 +936,12 @@ export function startFooterScene(foot, host, { still = false } = {}) {
     render();
   }
 
-  // ── input: the pointer leans the camera; a tap on the water or the lantern sends a ring ──
+  // ── input: the pointer leans the camera; a tap on the boat makes the crew hop, on the water sends a ring ──
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const hit = new THREE.Vector3();
-  const lampSphere = new THREE.Sphere(new THREE.Vector3(), 0.42);
+  const boatSphere = new THREE.Sphere(new THREE.Vector3(), 0.85);
   if (matchMedia('(hover: hover)').matches) {
     addEventListener(
       'pointermove',
@@ -667,10 +967,11 @@ export function startFooterScene(foot, host, { still = false } = {}) {
     const r = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    lampSphere.center.copy(LAMP);
-    if (ray.ray.intersectsSphere(lampSphere)) {
+    boatSphere.center.set(0.12, 0.3, 0);
+    if (ray.ray.intersectsSphere(boatSphere)) {
       addRing(0, 0, 0.02);
       boost.v += 3.2;
+      hop.v += 1.1;
       rock.v += (Math.random() < 0.5 ? -1 : 1) * 0.35;
     } else if (ray.ray.intersectPlane(plane, hit) && hit.length() < 30) {
       addRing(hit.x, hit.z, 0.022);
@@ -733,6 +1034,11 @@ export function startFooterScene(foot, host, { still = false } = {}) {
         o.geometry?.dispose();
         o.material?.dispose?.();
       });
+      gone = true;
+      for (const g of geometries) g.dispose();
+      if (palTex) for (const t of Object.values(palTex)) t.dispose();
+      palLight.uFibre.value.dispose();
+      for (const mt of mats.values()) mt.dispose();
       sprite.dispose();
       renderer.dispose();
       canvas.remove();

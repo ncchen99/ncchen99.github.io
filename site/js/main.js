@@ -13,6 +13,7 @@ import { CAST } from './cast.js';
 import { puppetEl, reach, mmPerUnit } from './puppet.js';
 import {
   organicButton,
+  organicBare,
   organicLink,
   arrowUpRightIcon,
   wavyLine,
@@ -199,23 +200,14 @@ function setupHandDrawn() {
     el.append(s);
   }
   for (const el of document.querySelectorAll('.visit')) organicButton(el, { variant: 'solid' });
-  // The language switch and the foot's links are Resonance's organic buttons too: a wobbly, curve-clipped face
-  // and the ink-wash brush on hover. Their own children become the label.
-  const label = (el) => {
-    const l = document.createElement('span');
-    l.className = 'o-label';
-    l.append(...el.childNodes);
-    el.append(l);
-  };
+  // The language switch and the foot's links are Resonance's ghost controls: no face and no outline, only the
+  // ink-wash brushed into a wobbly shape under the pointer.
   const lang = document.getElementById('lang');
   if (lang) {
-    label(lang);
-    organicButton(lang, { variant: 'tonal', seed: 53, grain: 0.22 });
+    organicBare(lang, { seed: 53 });
+    langWash(lang);
   }
-  document.querySelectorAll('.foot-links a').forEach((a, i) => {
-    label(a);
-    organicButton(a, { variant: 'night', seed: 701 + i * 37, grain: 0 });
-  });
+  document.querySelectorAll('.foot-links a').forEach((a, i) => organicBare(a, { seed: 701 + i * 37 }));
   for (const el of document.querySelectorAll('.pen-link')) organicLink(el);
 }
 
@@ -625,25 +617,28 @@ function setupHero() {
 // ── 2. someone I look up to ─────────────────────────────────────────────
 
 /**
- * Andy Puddicombe's portrait: a printed photo card in a paper mount, a pen line round it. A mouse tilts it toward
- * itself in 3D (at most ~6°, through a spring), a soft sheen of light slides across the print, and its shadow
- * falls the other way; leaving lets it settle flat again. The photograph itself never changes. On touch and under
- * reduced motion the card stays still and only answers a press (css/site.css).
+ * Andy Puddicombe's portrait, in Resonance's picture shape (OrganicImage): no frame, the photo cut to a wobbly
+ * curve with the picture bleeding past its box so the bulges land on pixels. A mouse tilts it toward itself in 3D
+ * (at most ~6°, through a spring), the photo slides a little the other way inside the curve, a soft sheen slides
+ * across it and its shadow falls away from the side that lifts; leaving lets it settle flat again. The photograph
+ * itself never changes. On touch and under reduced motion it stays still and only answers a press (css/site.css).
  */
 function setupNorthStar() {
   const frame = document.querySelector('[data-portrait]');
   const card = frame?.closest('.portrait');
   if (!frame || !card) return;
-  // The pen line: a wobbly rounded rectangle just outside the mount, redrawn to its size.
-  const line = svg('svg', { class: 'portrait-line', 'aria-hidden': 'true', focusable: 'false' });
-  const path = svg('path', { fill: 'none', stroke: 'currentColor', 'stroke-width': INK, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' });
-  line.append(path);
-  card.append(line);
+  // OrganicImage's curve: R 18, a wobble of 5 % of the short side, 3–4 bulges across and 2–3 down.
   new ResizeObserver(() => {
-    const W = frame.offsetWidth + 14;
-    const H = frame.offsetHeight + 14;
-    line.setAttribute('viewBox', `-1 -1 ${W + 2} ${H + 2}`);
-    path.setAttribute('d', wobRect(W, H, 24, 29, 1.6));
+    const W = frame.offsetWidth;
+    const H = frame.offsetHeight;
+    if (!W || !H) return;
+    const mag = Math.min(W, H) * 0.05;
+    const cornerOffset = 6;
+    const bleed = Math.ceil(mag + cornerOffset + 4);
+    const d = wobRect(W, H, 18, 29, mag, { segmentsH: [3, 4], segmentsV: [2, 3], curve: 0.4, cornerJitter: 1.1, cornerOffset });
+    frame.style.clipPath = `path('${d}')`;
+    frame.style.setProperty('--bleed', `${bleed}px`);
+    frame.setAttribute('data-shaped', '');
   }).observe(frame);
 
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
@@ -666,6 +661,8 @@ function setupNorthStar() {
     card.style.setProperty('--rx', `${st.rx.x.toFixed(3)}deg`);
     card.style.setProperty('--ry', `${st.ry.x.toFixed(3)}deg`);
     card.style.setProperty('--tilt', st.k.x.toFixed(3));
+    card.style.setProperty('--tx', (st.ry.x / MAX).toFixed(3));
+    card.style.setProperty('--ty', (-st.rx.x / (MAX * 0.8)).toFixed(3));
     card.style.setProperty('--sx', `${tgt.sx.toFixed(1)}%`);
     card.style.setProperty('--sy', `${tgt.sy.toFixed(1)}%`);
     // The shadow falls away from the side that lifts.
@@ -694,6 +691,47 @@ function setupNorthStar() {
     tgt.rx = tgt.ry = tgt.k = 0;
     go();
   });
+}
+
+/**
+ * The language showing is washed in (Resonance's OrganicTabs, surface variant): a wobbly terracotta-light fill
+ * behind it with no outline, which glides over to the other language when you switch.
+ */
+function langWash(button) {
+  const NSS = 'http://www.w3.org/2000/svg';
+  const wash = document.createElement('span');
+  wash.className = 'lang-wash';
+  wash.setAttribute('aria-hidden', 'true');
+  const sv = document.createElementNS(NSS, 'svg');
+  sv.setAttribute('focusable', 'false');
+  const path = document.createElementNS(NSS, 'path');
+  sv.append(path);
+  wash.append(sv);
+  button.prepend(wash);
+  let size = '';
+  const place = () => {
+    const on = button.querySelector(`.lang-opt[data-on='${langOf()}']`);
+    if (!on || !button.offsetWidth) return;
+    const pad = 8;
+    const W = on.offsetWidth + pad * 2;
+    const H = 30;
+    const key = `${W}x${H}`;
+    if (key !== size) {
+      size = key;
+      sv.setAttribute('width', W);
+      sv.setAttribute('height', H);
+      sv.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      path.setAttribute('d', wobRect(W, H, 12, langOf() === 'zh' ? 61 : 67, Math.min(W, H) * 0.05));
+    }
+    wash.style.width = `${W}px`;
+    wash.style.height = `${H}px`;
+    wash.style.transform = `translate(${on.offsetLeft - pad}px, ${(button.offsetHeight - H) / 2}px)`;
+  };
+  place();
+  requestAnimationFrame(() => wash.setAttribute('data-ready', ''));
+  document.addEventListener('lang:change', () => requestAnimationFrame(place));
+  new ResizeObserver(place).observe(button);
+  document.fonts?.ready.then(place);
 }
 
 /** Text blocks below the hero rise into place as they come into view (once each); everything shows at once if calm. */
