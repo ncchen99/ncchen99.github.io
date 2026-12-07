@@ -269,13 +269,16 @@ main { position: relative; isolation: isolate; }
     align-self: center;
     max-width: none;
     margin: 0;
-    width: min(52vw, 760px);
+    width: max-content;
     padding: 0 0 6svh max(var(--pad-x), calc((100vw - var(--max-w)) / 2 + var(--pad-x)));
   }
-  /* Eleven characters a line: as large as the column allows. */
+  /* Eleven characters a line, set tighter and a size smaller (Juice review): 52px at most, so the sentence
+     reads as one calm block and the pals keep the larger share of the screen. The column fits the words, so
+     a wide screen no longer squeezes them. */
   .mission-title {
-    font-size: min(70px, calc((min(52vw, 760px) - max(var(--pad-x), calc((100vw - var(--max-w)) / 2 + var(--pad-x)))) / 11.9), 9.4svh);
-    line-height: 1.5;
+    font-size: min(52px, 3.6vw, 7.2svh);
+    line-height: 1.46;
+    letter-spacing: 0.02em;
   }
   .mission-title [lang='en'] { max-width: 11.5em; font-size: 0.86em; line-height: 1.14; }
   .mission-title [lang='en'] .line + .line { margin-top: 0.12em; }
