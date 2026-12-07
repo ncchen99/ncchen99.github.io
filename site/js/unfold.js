@@ -7,8 +7,13 @@
  * in cream light: every landing and every hop sends out ripples drawn only with light and shade, and the others
  * float on them. Tuck's wave goes out across the water; it reaches two smaller balls, and each of them opens into
  * its own Paper Pal (牽牽 Twine, tall and slender; 聆聆 Nod, wide and warm). Every crumpled sheet was someone whole, many-sided
- * and unique. The camera ends front-on over plain cream paper, the same paper Page 2 is printed on, so the page
- * simply carries on to where Twine and Nod are waiting with 用故事回應故事.
+ * and unique. The paper at the bottom of the screen is plain cream, the same paper the rest of the page is printed
+ * on, so the page simply carries on into Page 2 without a seam.
+ *
+ * Three planes of depth: a warm late-sun wash on the far paper, the pals in a stronger key light with warm rims,
+ * and motes of dust at two depths (fine ones among the pals, big soft ones near the lens) that the pointer's
+ * small camera moves slide past one another. On a wide window the sentence holds the left column and the shot's
+ * lens is shifted so the group stands in the space to its right.
  *
  * The pals are built from their real parts (assets/mascots/, placed by the rigs in js/cast.js): every part is a
  * paper cut-out in 3D, hinged at the rig's pivot. The torso is a dense sheet whose vertex shader curls it around
@@ -21,6 +26,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { CAST } from './cast.js';
 
 const CREAM = '#faf2e9'; // --cream, the next band's paper
+const MIST = '#f7efe5'; // the luminous haze the far water melts into (and the air above it)
 const GLOW = '#f6c9a6'; // --terracotta-light, the flush a pal gets when the wave wakes it
 const TAUPE = '#d9cbbb'; // the shaded side of a ripple: a warm grey, never orange
 
@@ -158,6 +164,15 @@ const CUT_FRAG = /* glsl */ `
     vec3 col = base * lightAt(n, 1.0) / lightAt(REF, 1.0);
     // Near the floor it sits in the paper's shade.
     col *= mix(0.84, 1.0, smoothstep(0.0, 0.22, vWorld.y));
+    // Its rim on the sun's side (up and to the left in the picture) catches a thin line of warm light, and the
+    // opposite rim sits a touch in its own shade: the cut-out reads as a sheet with an edge, not a sticker.
+    vec2 o = vec2(-0.7, 0.7) * 0.016;
+    float toSun = t.a - texture2D(uMap, vUv + o).a;
+    float away = t.a - texture2D(uMap, vUv - o).a;
+    if (gl_FrontFacing) {
+      col += uSunCol * vec3(1.0, 0.9, 0.72) * clamp(toSun, 0.0, 1.0) * 0.2;
+      col *= 1.0 - clamp(away, 0.0, 1.0) * 0.1;
+    }
     col += uWarmCol * uWarm * 0.16;
     gl_FragColor = vec4(finish(col, distance(cameraPosition, vWorld)), smoothstep(0.28, 0.62, a));
   }
@@ -272,7 +287,7 @@ const TORSO_FRAG = /* glsl */ `
     // Thin paper in low sun: a warm glow through the rim of the ball.
     vec3 v = normalize(cameraPosition - vWorld);
     float rim = pow(1.0 - abs(dot(n, v)), 2.2);
-    col += base * uSunCol * rim * 0.22 * crisp;
+    col += base * uSunCol * rim * (0.22 * crisp + 0.1);
     // Crushed paper shows its facets: more contrast between the sides that face the sun and those that don't.
     col *= mix(1.0, 0.72 + 0.5 * max(dot(n, uSun), 0.0), 0.75 * crisp);
     col *= mix(0.8, 1.0, smoothstep(0.0, 0.3, vWorld.y));
@@ -369,20 +384,22 @@ function makeFibre(size) {
 // ── layouts: two shots, not one camera cropped ──────────────────────────
 
 /**
- * Where the pals stand and where the camera looks, for a wide window and a tall one. The sentence sits upper left
- * on a wide window and in the top third of a phone, over open paper; the pals stand below it, clear of it and of
- * the scroll cue at the bottom. The camera eases from `intro` (the balls landing) to `settle` (all three standing),
+ * Where the pals stand and where the camera looks, for a wide window and a tall one. The sentence holds the left
+ * column of a wide window (the pals gather to its right) and the top third of a phone (the pals stand below it),
+ * clear of it and of the scroll cue at the bottom. The camera eases from `intro` (the balls landing) to `settle` (all three standing),
  * which is also the reduced-motion frame. Shots: [position, look-at, fov].
  */
 const LAYOUTS = {
+  // A wide window: the sentence holds the left column, so the pals gather as a little group in the space to
+  // its right (the camera's lens is shifted there, see fitSettle) and the shot looks across them from the left.
   wide: {
     pals: {
-      tuck: [0.0, 0.3],
-      tag: [1.5, -1.1],
-      card: [3.0, -0.4],
+      tuck: [-0.15, 0.75],
+      tag: [-1.35, -1.25],
+      card: [1.25, -0.85],
     },
-    intro: [[1.4, 2.2, 6.8], [0.9, 1.55, -0.4], 34],
-    settle: [[1.8, 2.35, 8.4], [0.75, 1.88, -0.5], 34],
+    intro: [[-0.6, 2.6, 7.6], [0.0, 1.45, -0.3], 34],
+    settle: [[-1.1, 2.9, 8.8], [0.0, 1.5, -0.4], 34],
   },
   tall: {
     pals: {
@@ -396,16 +413,19 @@ const LAYOUTS = {
 };
 
 /** The story plays by itself on load (seconds): drop, a breath, Tuck opens, the ring wakes the other two. */
+// Each beat starts while the one before it is still finishing (follow-through, never a dead wait).
 const BEAT = {
   tuckDrop: 0.3,
-  tagDrop: 0.85,
-  cardDrop: 1.1,
-  tuckOpen: 2.6, // → fully open by ~4.1, then a hop and a hello
-  tuckOpenFor: 1.25,
-  ring: 4.4, // the pen ring leaves Tuck…
-  ringFor: 1.6, // …and has passed both others by here
+  tagDrop: 0.72,
+  cardDrop: 0.94,
+  tuckOpen: 2.15, // → fully open by ~3.35, then a hop and a hello
+  tuckOpenFor: 1.2,
+  ring: 3.6, // the wave leaves Tuck…
+  ringFor: 1.45, // …and has passed both others by here
   palOpenFor: 0.85,
-  echoesFrom: 7.5,
+  camFrom: 1.4, // the camera's slow drift from the landing to the group shot
+  camTo: 5.6,
+  echoesFrom: 6.8,
 };
 
 // ── a pal ───────────────────────────────────────────────────────────────
@@ -576,7 +596,7 @@ export function startUnfold(host, { still = false, onReady } = {}) {
   let dpr = maxDpr;
   renderer.setPixelRatio(dpr);
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the shaders encode sRGB themselves
-  renderer.setClearColor(new THREE.Color().setStyle(CREAM, THREE.LinearSRGBColorSpace), 1);
+  renderer.setClearColor(new THREE.Color().setStyle(MIST, THREE.LinearSRGBColorSpace), 1);
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 80);
@@ -587,12 +607,12 @@ export function startUnfold(host, { still = false, onReady } = {}) {
   const shared = {
     uTime: { value: 0 },
     uSun: { value: sun },
-    uSunCol: { value: new THREE.Vector3(1.0, 0.86, 0.68) },
-    uSky: { value: new THREE.Vector3(0.6, 0.64, 0.72) },
+    uSunCol: { value: new THREE.Vector3(1.12, 0.93, 0.7) },
+    uSky: { value: new THREE.Vector3(0.54, 0.58, 0.67) },
     uBounce: { value: new THREE.Vector3(0.52, 0.44, 0.36) },
-    uCreamS: { value: srgb(CREAM) },
-    uFog: { value: 0.075 },
-    uFogFrom: { value: 9 },
+    uCreamS: { value: srgb(MIST) },
+    uFog: { value: 0.085 },
+    uFogFrom: { value: 7.5 },
     uFibre: { value: makeFibre(coarse ? 256 : 512) },
   };
 
@@ -607,6 +627,9 @@ export function startUnfold(host, { still = false, onReady } = {}) {
     uRip: { value: Array.from({ length: MAX_RIPPLES }, () => new THREE.Vector4(0, 0, -99, 0)) },
     uRipB: { value: Array.from({ length: MAX_RIPPLES }, () => new THREE.Vector4(RIP_SPEED, RIP_DECAY, 0, 0)) },
     uResY: { value: 1 },
+    uResX: { value: 1 },
+    uBand: { value: 0.18 },
+    uPool: { value: new THREE.Vector3(0, 0, 2.6) },
   };
   const floorMat = new THREE.ShaderMaterial({
     uniforms: floorU,
@@ -627,6 +650,9 @@ export function startUnfold(host, { still = false, onReady } = {}) {
       uniform vec4 uRip[${MAX_RIPPLES}];   // x, z, t0, amplitude
       uniform vec4 uRipB[${MAX_RIPPLES}];  // speed, decay, _, _
       uniform float uResY;
+      uniform float uResX;
+      uniform float uBand;
+      uniform vec3 uPool;
       uniform float uTime;
       varying vec3 vWorld;
 
@@ -734,7 +760,23 @@ export function startUnfold(host, { still = false, onReady } = {}) {
         vec3 v = normalize(cameraPosition - vWorld);
         float glint = pow(max(dot(reflect(-uSun, nw), v), 0.0), 40.0) * min(length(slope) * 5.0, 1.0);
         col += vec3(1.0, 0.95, 0.86) * glint * 0.22;
-        gl_FragColor = vec4(finish(col, distance(cameraPosition, vWorld)), 1.0);
+        vec3 outC = finish(col, distance(cameraPosition, vWorld));
+        // The room's light: the water lies in a warm sand-cream shade (#ece2d4), with a clear pool of sunlight
+        // round the pals (#faf3e9) and a late beam from the upper right; far off it all melts into a luminous
+        // mist (#f7efe5). In the last ~150 px at the bottom it returns to exactly the page's cream, so the step
+        // from this space onto the flat paper of Page 2 is a soft one.
+        vec2 sc = vec2(gl_FragCoord.x / uResX, yS);
+        float beam = smoothstep(0.55, 1.35, sc.x * 0.75 + sc.y * 0.85);
+        float edge = smoothstep(0.42, 0.0, sc.x) * 0.55 + smoothstep(0.7, 1.0, sc.y) * smoothstep(0.6, 0.0, sc.x) * 0.45;
+        float fd = max(distance(cameraPosition, vWorld) - uFogFrom, 0.0) * uFog;
+        float keep = smoothstep(uBand * 0.12, uBand, yS) * exp(-fd * fd);
+        vec2 dp = (p - uPool.xy) / uPool.z;
+        float pool = exp(-dot(dp, dp) * 1.4);
+        vec3 room = mix(vec3(0.944, 0.934, 0.91), vec3(1.0, 1.003, 1.0), pool);
+        room *= 1.0 + vec3(0.022, 0.012, -0.008) * beam;
+        room *= 1.0 - vec3(0.018, 0.022, 0.028) * edge;
+        outC *= mix(vec3(1.0), room, keep);
+        gl_FragColor = vec4(outC, 1.0);
       }
     `,
   });
@@ -796,6 +838,60 @@ export function startUnfold(host, { still = false, onReady } = {}) {
   dust.frustumCulled = false;
   scene.add(dust);
 
+  // …and a few close to the lens, out of focus: soft discs that drift slower than the pals do as the camera moves.
+  const NEAR = coarse ? 9 : 18;
+  const nearGeo = new THREE.BufferGeometry();
+  {
+    const rand = mulberry(7);
+    const pos = new Float32Array(NEAR * 3);
+    const seed = new Float32Array(NEAR);
+    for (let i = 0; i < NEAR; i++) {
+      pos.set([(rand() - 0.5) * 7, 1.2 + rand() * 3.4, 3.6 + rand() * 3.2], i * 3);
+      seed[i] = rand();
+    }
+    nearGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    nearGeo.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+  }
+  const nearMotes = new THREE.Points(
+    nearGeo,
+    new THREE.ShaderMaterial({
+      uniforms: dustU,
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      vertexShader: /* glsl */ `
+        attribute float seed;
+        uniform float uTime;
+        uniform float uPx;
+        varying float vA;
+        void main() {
+          vec3 p = position;
+          float t = uTime * (0.03 + seed * 0.03);
+          p.x += sin(t * 2.0 + seed * 40.0) * 0.6 + t * 0.4;
+          p.y += sin(t * 1.4 + seed * 13.0) * 0.4;
+          p.x = mod(p.x + 3.5, 7.0) - 3.5;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = uPx * (16.0 + seed * 26.0) * (3.0 / max(-mv.z, 0.5));
+          float tw = 0.6 + 0.4 * sin(uTime * (0.35 + seed * 0.4) + seed * 20.0);
+          vA = tw * smoothstep(0.8, 2.0, -mv.z) * smoothstep(7.0, 4.0, -mv.z);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uShow;
+        varying float vA;
+        void main() {
+          float d = length(gl_PointCoord - 0.5) * 2.0;
+          float disc = exp(-d * d * 3.2) * (0.85 + 0.15 * smoothstep(0.55, 0.85, d) * smoothstep(1.0, 0.85, d));
+          gl_FragColor = vec4(1.0, 0.86, 0.66, disc * vA * uShow * 0.16);
+        }
+      `,
+    }),
+  );
+  nearMotes.frustumCulled = false;
+  nearMotes.renderOrder = 10;
+  scene.add(nearMotes);
+
   // ── the pals ──
   const SLUGS = ['tuck', 'tag', 'card'];
   const loader = new THREE.TextureLoader();
@@ -826,10 +922,16 @@ export function startUnfold(host, { still = false, onReady } = {}) {
 
   function place(name) {
     const L = LAYOUTS[name];
+    let cx = 0;
+    let cz = 0;
     for (const p of pals) {
       const [x, zz] = L.pals[p.slug];
       p.root.position.set(x, 0, zz);
+      cx += x / pals.length;
+      cz += zz / pals.length;
     }
+    // The pool of sunlight the three of them stand in.
+    floorU.uPool.value.set(cx, cz, name === 'wide' ? 2.7 : 2.4);
   }
 
   function setLayout(name) {
@@ -1179,7 +1281,18 @@ export function startUnfold(host, { still = false, onReady } = {}) {
    * scroll cue (the page tells us where those are), so the camera backs off and tilts until they fit, as large
    * as they can be. Worked out once per resize, not per frame.
    */
-  const clear = { top: 0.45, bottom: 0.1 };
+  const clear = { top: 0.45, bottom: 0.1, left: 0 };
+  /** The part of the window the pals are framed in: all of it on a phone, the right of the sentence on a wide one. */
+  const region = () => (layoutName === 'wide' ? Math.min(0.62, Math.max(0, clear.left)) : 0);
+  function lens(cam, aspectOnly) {
+    const l = region();
+    const rw = w * (1 - l);
+    cam.aspect = rw / h;
+    if (aspectOnly) return;
+    // A lens shift, not a turn: the shot is made for the region and the window simply extends it to the left.
+    if (l > 0) cam.setViewOffset(rw, h, -(w - rw), 0, w, h);
+    else cam.clearViewOffset();
+  }
   let fit = null;
   const fitCam = new THREE.PerspectiveCamera();
   const vTmp = new THREE.Vector3();
@@ -1194,10 +1307,10 @@ export function startUnfold(host, { still = false, onReady } = {}) {
     }
     const [pos, at, fov] = L.settle;
     const dir = [0, 1, 2].map((j) => pos[j] - at[j]);
-    const yTop = 1 - 2 * (clear.top + 0.025);
+    const yTop = 1 - 2 * (layoutName === 'wide' ? 0.1 : clear.top + 0.025);
     const yBot = -1 + 2 * (clear.bottom + 0.02);
     fitCam.fov = fov;
-    fitCam.aspect = w / h;
+    lens(fitCam, true);
     fitCam.updateProjectionMatrix();
     const span = (s, dy) => {
       fitCam.position.set(at[0] + dir[0] * s, at[1] + dy + dir[1] * s, at[2] + dir[2] * s);
@@ -1218,7 +1331,7 @@ export function startUnfold(host, { still = false, onReady } = {}) {
       let best = null;
       for (let dy = -2; dy <= 3; dy += 0.04) {
         const r = span(s, dy);
-        if (r.hi <= yTop && r.lo >= yBot && r.side <= 0.97) {
+        if (r.hi <= yTop && r.lo >= yBot && r.side <= 0.84) {
           const miss = Math.abs((r.hi + r.lo) / 2 - (yTop + yBot) / 2);
           if (!best || miss < best.miss) best = { dy, miss };
         }
@@ -1235,25 +1348,31 @@ export function startUnfold(host, { still = false, onReady } = {}) {
     const L = LAYOUTS[layoutName];
     const settle = fit || L.settle;
     const dy = fit ? fit[3] : 0;
-    const t = still ? 1 : sstep(ramp(2.2, 6.2, now));
+    const k = ramp(BEAT.camFrom, BEAT.camTo, now);
+    // Out of the landing shot and into the group shot without a start or a stop: ease-out-quint-ish.
+    const t = still ? 1 : 1 - Math.pow(1 - sstep(k), 2.2);
     const pos = [0, 1, 2].map((j) => mix(L.intro[0][j] + (j === 1 ? dy : 0), settle[0][j], t));
     const at = [0, 1, 2].map((j) => mix(L.intro[1][j] + (j === 1 ? dy : 0), settle[1][j], t));
     // Scrolling on, the camera rises a little as the paper goes by (a touch of parallax, nothing more).
-    const lean = still ? 0 : 1;
-    camera.position.set(pos[0] + pointer.x * 0.18 * lean, pos[1] - pointer.y * 0.08 * lean + p * 0.5, pos[2]);
+    // The pointer moves the camera a little too, so the motes, the pals and the water slide past one another.
+    const lean = still ? 0 : coarse ? 0.5 : 1;
+    camera.position.set(pos[0] + pointer.x * 0.32 * lean, pos[1] - pointer.y * 0.14 * lean + p * 0.5, pos[2]);
     look.set(at[0], at[1] + p * 0.35, at[2]);
     camera.lookAt(look);
     camera.fov = mix(L.intro[2], settle[2], t);
+    lens(camera);
     camera.updateProjectionMatrix();
   }
 
   function resize() {
     w = host.clientWidth || innerWidth;
     h = host.clientHeight || innerHeight;
-    setLayout(w / h < 0.95 ? 'tall' : 'wide');
+    setLayout(w / h < 0.95 || w < 600 ? 'tall' : 'wide');
     renderer.setSize(w, h, false);
-    camera.aspect = w / h;
+    lens(camera);
     camera.updateProjectionMatrix();
+    floorU.uResX.value = w * dpr;
+    floorU.uBand.value = Math.min(0.32, 150 / Math.max(1, h));
     dustU.uPx.value = dpr * Math.min(1.4, h / 700);
     floorU.uResY.value = h * dpr;
     fitSettle();
@@ -1364,6 +1483,7 @@ export function startUnfold(host, { still = false, onReady } = {}) {
       renderer.setSize(w, h, false);
       dustU.uPx.value = dpr * Math.min(1.4, h / 700);
       floorU.uResY.value = h * dpr;
+      floorU.uResX.value = w * dpr;
     }
   }
   function schedule() {
@@ -1463,10 +1583,11 @@ export function startUnfold(host, { still = false, onReady } = {}) {
       wake();
     },
     /** Where the sentence ends and the cue begins, as fractions of the stage's height from its top and bottom. */
-    setClearance(top, bottom) {
-      if (Math.abs(top - clear.top) < 0.002 && Math.abs(bottom - clear.bottom) < 0.002) return;
+    setClearance(top, bottom, left = 0) {
+      if (Math.abs(top - clear.top) < 0.002 && Math.abs(bottom - clear.bottom) < 0.002 && Math.abs(left - clear.left) < 0.002) return;
       clear.top = top;
       clear.bottom = bottom;
+      clear.left = left;
       fitSettle();
       if (still) renderStill();
       else wake();

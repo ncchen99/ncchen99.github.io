@@ -29,6 +29,8 @@
   --pad-x: clamp(20px, 5vw, 64px);
   --max-w: 1200px;
   --ease-out: cubic-bezier(0.22, 0.8, 0.25, 1);
+  /* The page's one gesture: a long, soft settle with no visible end (scroll reveals, hovers, the portrait). */
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
   --edge-h: clamp(18px, 2.4vw, 30px);
 }
 
@@ -75,6 +77,15 @@ a { color: inherit; }
   text-decoration: none;
 }
 .skip:focus-visible { top: 12px; }
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 .wrap {
   position: relative;
@@ -102,10 +113,9 @@ a { color: inherit; }
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  margin-right: -10px;
-  padding: 8px 10px;
+  padding: 8px 16px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 14px;
   background: none;
   font-family: var(--font-body);
   font-size: 14px;
@@ -115,6 +125,9 @@ a { color: inherit; }
   cursor: pointer;
   color: var(--ink-soft);
 }
+.lang .o-label { gap: 10px; }
+/* Its face: a pale terracotta-cream wobble (the site's tonal button, lighter here over the 3D room). */
+.lang.o-btn { --o-fill: color-mix(in oklch, var(--terracotta-light) 38%, var(--paper)); --o-wash-color: color-mix(in oklch, oklch(62% 0.14 45) 16%, transparent); color: var(--ink-soft); }
 .lang-opt { position: relative; padding-block: 4px; transition: color 0.3s var(--ease-out); }
 .lang-opt[lang='zh-Hant'] { font-family: var(--font-serif-zh); font-size: 15px; letter-spacing: 0; }
 .lang-sep { width: 1.5px; height: 14px; border-radius: 1px; background: currentColor; opacity: 0.45; rotate: 14deg; }
@@ -168,6 +181,20 @@ main { position: relative; isolation: isolate; }
   display: grid;
 }
 .unfold { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; }
+/* The step from the 3D room onto the flat paper below: a soft veil of the page's cream over the last ~140 px. */
+.hero-stage::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  height: clamp(110px, 16svh, 150px);
+  pointer-events: none;
+  background: linear-gradient(to bottom,
+    color-mix(in oklch, var(--cream) 0%, transparent),
+    color-mix(in oklch, var(--cream) 28%, transparent) 40%,
+    color-mix(in oklch, var(--cream) 72%, transparent) 72%,
+    var(--cream));
+}
 .unfold canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 900ms var(--ease-out); }
 .unfold[data-ready] canvas { opacity: 1; }
 /* No WebGL: the three pals stand on the cream as flat paper, below the sentence. */
@@ -242,11 +269,30 @@ main { position: relative; isolation: isolate; }
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
-.mission-title [lang='en'] .line { display: inline; white-space: normal; }
+.mission-title [lang='en'] .line { display: block; white-space: normal; text-wrap: balance; }
 /* The sentence arrives a breath after the page: one line, then the other. */
 .mission-title .line { animation: line-in 1400ms var(--ease-out) both; }
 .mission-title .line + .line { animation-delay: 260ms; }
 @keyframes line-in { from { opacity: 0; translate: 0 0.35em; filter: blur(4px); } to { opacity: 1; translate: 0 0; filter: blur(0); } }
+
+/* A wide window: the sentence anchors the left column at the optical centre, the pals have the right
+   (js/unfold.js frames them there, from the measured edge of the words). */
+@media (min-aspect-ratio: 19/20) and (min-width: 600px) {
+  .hero-words {
+    align-self: center;
+    max-width: none;
+    margin: 0;
+    width: min(52vw, 760px);
+    padding: 0 0 6svh max(var(--pad-x), calc((100vw - var(--max-w)) / 2 + var(--pad-x)));
+  }
+  /* Eleven characters a line: as large as the column allows. */
+  .mission-title {
+    font-size: min(70px, calc((min(52vw, 760px) - max(var(--pad-x), calc((100vw - var(--max-w)) / 2 + var(--pad-x)))) / 11.9), 9.4svh);
+    line-height: 1.5;
+  }
+  .mission-title [lang='en'] { max-width: 11.5em; font-size: 0.86em; line-height: 1.14; }
+  .mission-title [lang='en'] .line + .line { margin-top: 0.12em; }
+}
 
 /* The pen's mark under a word: a wavy terracotta stroke, drawn in once the page has loaded. */
 .pen-mark { position: relative; white-space: nowrap; }
@@ -301,7 +347,133 @@ main { position: relative; isolation: isolate; }
 @keyframes wave { from { transform: rotate(var(--from)); } to { transform: rotate(var(--to)); } }
 
 
-/* ── 2. Resonance ────────────────────────────────────────────────────── */
+/* ── 2. Someone I look up to ─────────────────────────────────────────────────── */
+/* The same cream paper, Page 1 straight into it. Z-pattern: Page 1 has the words left and the pals right, so here
+   the portrait is left and the words right; Resonance after it is words first again. */
+.band--north { background: var(--cream); padding-block: clamp(64px, 9vw, 140px) clamp(40px, 6vw, 96px); }
+.north {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  column-gap: clamp(40px, 7vw, 120px);
+}
+.north-figure { margin: 0; justify-self: end; width: min(100%, 460px); }
+/* A printed photo card in a paper mount, with a pen line round it. A mouse tilts it toward itself in 3D (the
+   angles come from js/main.js through a spring), a sheen of light slides over the print, and the shadow falls the
+   other way. Touch and reduced motion: a steady card that only answers a press. */
+.portrait {
+  --rx: 0deg;
+  --ry: 0deg;
+  --tilt: 0;
+  --sx: 50%;
+  --sy: 30%;
+  --shx: 0px;
+  --shy: 0px;
+  position: relative;
+  display: block;
+  border-radius: 22px;
+  text-decoration: none;
+  color: inherit;
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(calc(var(--tilt) * -4px));
+  transform-style: preserve-3d;
+  transition: scale 260ms var(--ease-settle);
+  will-change: transform;
+}
+.portrait-frame {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 20px;
+  background: oklch(92% 0.025 75);
+  box-shadow:
+    0 1px 0 oklch(100% 0 0 / 0.6) inset,
+    0 2px 4px -1px oklch(40% 0.05 60 / 0.12),
+    calc(var(--shx) * 2) calc(28px + var(--shy) * 2 + var(--tilt) * 8px) calc(56px + var(--tilt) * 14px) -30px oklch(40% 0.06 55 / calc(0.42 + var(--tilt) * 0.08));
+}
+.portrait-frame img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Light on the print: a broad soft glow where the card turns toward the light, a faint warm edge across it. */
+.portrait-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: calc(var(--tilt) * 0.9);
+  background:
+    radial-gradient(circle at var(--sx) var(--sy), oklch(100% 0.02 80 / 0.28), oklch(100% 0.02 80 / 0.08) 32%, transparent 62%),
+    linear-gradient(calc(115deg + var(--ry) * 3), transparent 30%, oklch(98% 0.03 80 / 0.1) 46%, transparent 60%);
+  mix-blend-mode: soft-light;
+}
+.portrait-line { position: absolute; inset: -7px; width: calc(100% + 14px); height: calc(100% + 14px); overflow: visible; pointer-events: none; color: color-mix(in oklch, var(--ink) 38%, transparent); }
+.portrait:focus-visible { outline-offset: 10px; border-radius: 24px; }
+.portrait:active { scale: 0.985; }
+/* The hint that it goes somewhere: a small paper tag, there on hover. */
+.portrait-hint {
+  position: absolute;
+  transform: translateZ(28px);
+  right: 14px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: oklch(97.5% 0.01 80 / 0.92);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0;
+  translate: 0 6px;
+  transition: opacity 500ms var(--ease-settle), translate 600ms var(--ease-settle);
+  pointer-events: none;
+}
+.portrait-hint .arrow { display: block; width: 11px; height: 11px; }
+.portrait-hint .arrow svg { display: block; width: 100%; height: 100%; }
+.portrait:hover .portrait-hint, .portrait:focus-visible .portrait-hint { opacity: 1; translate: 0 -5px; }
+.credit { margin-top: 14px; font-size: 12px; letter-spacing: 0.02em; color: var(--ink-soft); }
+.credit a { text-decoration-thickness: 1px; text-underline-offset: 2px; text-decoration-color: color-mix(in oklch, var(--ink-soft) 40%, transparent); }
+.north-copy { max-width: 34em; }
+.kicker {
+  font-family: var(--font-serif-zh);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  color: var(--accent-ink);
+}
+.kicker [lang='en'] { font-family: var(--font-body); font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase; }
+.north-title {
+  margin-top: clamp(12px, 1.4vw, 18px);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(38px, 4.4vw, 64px);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+.north-sub { margin-top: 10px; font-size: clamp(15px, 1.3vw, 17px); color: var(--ink-soft); letter-spacing: 0.04em; }
+.north-body { margin-top: clamp(26px, 3vw, 38px); display: grid; gap: 1.1em; }
+.north-body p {
+  font-family: var(--font-serif-zh);
+  font-size: 17px;
+  line-height: 2;
+  letter-spacing: 0.03em;
+  text-wrap: pretty;
+}
+html[data-lang='en'] .north-body p { font-family: var(--font-display); font-size: 18px; line-height: 1.7; letter-spacing: 0; }
+.north-more { margin-top: clamp(24px, 2.8vw, 34px); font-size: 16px; font-weight: 600; }
+.north-more .o-link-text { display: inline-flex; align-items: center; gap: 8px; }
+.north-more .arrow { display: inline-block; width: 12px; height: 12px; }
+.north-more .arrow svg { display: block; width: 100%; height: 100%; transition: translate 400ms var(--ease-settle); }
+.north-more a:hover .arrow svg { translate: 2px -2px; }
+
+/* Text blocks rise into place as they come into view: a little opacity and a few px, nothing you'd notice. */
+html[data-reveal-on] [data-reveal] {
+  opacity: 0;
+  translate: 0 18px;
+  transition: opacity 1100ms var(--ease-settle) var(--reveal-delay, 0ms), translate 1300ms var(--ease-settle) var(--reveal-delay, 0ms);
+}
+html[data-reveal-on] [data-reveal][data-shown] { opacity: 1; translate: 0 0; }
+
+/* ── 3. Resonance ────────────────────────────────────────────────────── */
 .band--resonance { padding-block: clamp(40px, 6vw, 96px) clamp(64px, 8vw, 112px); background: var(--cream); }
 .resonance {
   display: grid;
@@ -400,25 +572,54 @@ html[data-lang='en'] .why { font-family: var(--font-display); font-size: 18px; l
 .visit:hover .arrow { transform: translate(2px, -2px); }
 .stores { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 15px; color: var(--ink-soft); }
 
-/* ── the foot: the name, and every way to get in touch ───────────────  */
-.band--foot { padding-block: clamp(56px, 7vw, 96px) max(36px, env(safe-area-inset-bottom, 0px)); }
-.foot { display: grid; justify-items: center; text-align: center; gap: 14px; }
-.foot-name { display: grid; justify-items: center; line-height: 1.1; }
-.foot-name > span { display: grid; justify-items: center; gap: 10px; }
-.foot-name-main { font-family: var(--font-serif-zh); font-weight: 700; font-size: clamp(30px, 3.4vw, 44px); letter-spacing: 0.08em; }
-.foot-name [lang='en'] .foot-name-main { font-family: var(--font-display); letter-spacing: 0; }
-.foot-name-alt { font-size: 15px; letter-spacing: 0.12em; color: var(--on-night-soft); }
-.foot-name-alt[lang='en'] { font-family: var(--font-display); letter-spacing: 0.04em; }
-.foot-name-alt[lang='zh-Hant'] { font-family: var(--font-serif-zh); letter-spacing: 0.3em; }
-.foot-motto { margin-top: 10px; font-family: var(--font-serif-zh); font-size: clamp(17px, 1.6vw, 20px); font-weight: 500; letter-spacing: 0.04em; color: var(--on-night-soft); }
-html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style: italic; font-weight: 400; letter-spacing: 0; }
+/* ── the foot: 暮色微光, a paper lantern on still dusk water ──────────────
+   The scene (js/footer3d.js) fills the whole foot behind the words. The invitation and the links sit in the dark
+   sky at the top, the lantern stands in the open .foot-stage, the copyright lies over the dark water at the
+   bottom. Without WebGL the same layout sits on a quiet CSS dusk. */
+.band--foot {
+  --dusk-glow: oklch(48% 0.045 55);
+  --dusk-haze: oklch(32% 0.028 55);
+  background:
+    radial-gradient(ellipse 70% 22% at 50% 62%, color-mix(in oklch, var(--dusk-glow) 55%, transparent), transparent 70%),
+    linear-gradient(to bottom, var(--night) 0%, var(--night) 34%, var(--dusk-haze) 58%, color-mix(in oklch, var(--dusk-glow) 60%, var(--dusk-haze)) 62%, oklch(20% 0.022 50) 63.5%, oklch(18% 0.02 50) 100%);
+  background-color: var(--night);
+}
+.foot-scene { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+.foot-scene canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 1200ms var(--ease-settle); }
+.foot-scene[data-ready] canvas { opacity: 1; }
+.foot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: auto minmax(clamp(300px, 46svh, 520px), 1fr) auto;
+  min-height: clamp(680px, 100svh, 980px);
+  padding-block: clamp(64px, 7vw, 104px) max(28px, env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+}
+.foot a { pointer-events: auto; }
+/* The sky: the invitation on the left, the links in two calm columns on the right. */
+.foot-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: clamp(32px, 6vw, 96px);
+}
+.foot-motto {
+  font-family: var(--font-serif-zh);
+  font-weight: 600;
+  font-size: clamp(28px, 3.1vw, 46px);
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  color: var(--on-night);
+  text-wrap: balance;
+  text-shadow: 0 1px 16px oklch(18% 0.02 50 / 0.85);
+}
+html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
 .foot-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 6px;
-  max-width: 980px;
-  margin: 18px 0 0;
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 10px 12px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -426,22 +627,39 @@ html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style:
 .foot-links a {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  min-height: 44px;
-  padding: 8px 14px;
-  border-radius: 12px;
+  min-height: 46px;
+  padding: 10px 18px;
   font-size: 15px;
   text-decoration: none;
   color: var(--on-night);
-  transition: background-color 0.3s var(--ease-out);
+  transition: color 300ms;
 }
+.foot-links a .o-label { gap: 10px; }
 .foot-links .icon, .foot-links .icon svg { width: 20px; height: 20px; color: var(--terracotta-light); }
-.foot-links a:hover, .foot-links a:focus-visible { background: oklch(100% 0 0 / 0.07); }
-.copy { margin-top: 18px; font-size: 13px; color: var(--on-night-soft); letter-spacing: 0.04em; }
+/* Resonance's organic button on the night paper: a faint face, a warm-linen pen outline, and on hover a warm
+   terracotta-cream ink wash brushed in from where the pointer came. */
+.o-btn[data-variant='night'] {
+  --o-fill: oklch(100% 0 0 / 0.035);
+  --o-wash-color: oklch(74% 0.07 55 / 0.24);
+  color: var(--on-night);
+}
+.o-btn[data-variant='night'] .o-fill {
+  stroke: oklch(90% 0.03 75 / 0.32);
+  stroke-width: 1.3px;
+  vector-effect: non-scaling-stroke;
+  transition: stroke 400ms var(--ease-settle);
+}
+.o-btn[data-variant='night'] .o-grain { display: none; }
+.o-btn[data-variant='night']:hover .o-fill, .o-btn[data-variant='night']:focus-visible .o-fill { stroke: oklch(88% 0.06 60 / 0.62); }
+.foot-links a:hover, .foot-links a:focus-visible { color: oklch(97% 0.03 75); }
+.foot-stage { pointer-events: none; }
+.copy { margin-top: 18px; font-size: 13px; color: var(--on-night-soft); letter-spacing: 0.04em; text-shadow: 0 1px 10px oklch(18% 0.02 50 / 0.9); }
 .copy [lang='en'] { font-family: var(--font-display); font-style: italic; letter-spacing: 0; }
 
 /* ── narrower windows ────────────────────────────────────────────────── */
 @media (max-width: 900px) {
+  .north { grid-template-columns: minmax(0, 1fr); row-gap: 40px; }
+  .north-figure { justify-self: start; width: min(100%, 420px); }
   .resonance-body { grid-template-columns: minmax(0, 1fr); }
   /* Too narrow for the pals beside the title: they stand under the lead instead. */
   .resonance {
@@ -455,13 +673,31 @@ html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style:
   .stage { --mm: clamp(0.4px, 0.135vw, 0.56px); }
   .hero .stage--hero { --mm: clamp(0.28px, 0.08vw, 0.38px); gap: 4px; }
   /* Twelve characters a line on a phone: the size is set so the longer line always fits. */
-  .mission-title { font-size: min(32px, calc((100vw - 2 * var(--pad-x)) / 12.9)); letter-spacing: 0.04em; line-height: 1.5; }
+  .mission-title { font-size: min(34px, calc((100vw - 2 * var(--pad-x)) / 11.9)); letter-spacing: 0.04em; line-height: 1.5; }
   .mission-title [lang='en'] { font-size: min(34px, calc((100vw - 2 * var(--pad-x)) / 9.4)); line-height: 1.18; }
+  .mission-title [lang='en'] .line + .line { margin-top: 0.1em; }
   .hero-words { padding-top: clamp(96px, 17svh, 160px); }
   .band--resonance { padding-top: 32px; }
-  .foot-links { gap: 2px; }
+  /* The lantern first, high in the dusk; then the invitation, the links and the line, stacked under it. */
+  .foot {
+    grid-template-rows: minmax(clamp(260px, 44svh, 400px), auto) auto auto;
+    padding-top: 8px;
+    min-height: 0;
+    text-align: center;
+  }
+  .foot-stage { grid-row: 1; }
+  .foot-head { grid-row: 2; grid-template-columns: minmax(0, 1fr); justify-items: center; row-gap: 22px; }
+  .foot-motto { font-size: clamp(24px, 7vw, 30px); }
+  .foot-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 8px; margin: 0; max-width: 370px; }
+  .foot-links a { padding-inline: 14px; font-size: 14.5px; }
+  .copy { grid-row: 3; margin-top: 28px; }
+
   .stage--meet { --mm: clamp(0.36px, 0.11vw, 0.46px); gap: 14px; margin-top: 32px; min-height: calc(var(--mm) * 470); }
   .resonance-body { margin-top: 40px; }
+  .band--north { padding-top: 56px; }
+  .north-figure { width: min(100%, 360px); justify-self: center; }
+  .north-body p { font-size: 16px; }
+  html[data-lang='en'] .north-body p { font-size: 17px; }
   .cta { align-items: stretch; }
   .stores { justify-content: center; }
 }
@@ -477,5 +713,8 @@ html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style:
   .pal[data-loaded] { animation: none; }
   .pal .pup__eye-open, .pal .pup__eye-shut, .pal .pup__wave, .meet-waves path { animation: none !important; }
   .pen-mark[data-drawn] path { transition: none; }
+  .foot-scene canvas, .foot-links a, .o-btn[data-variant='night'] .o-fill { transition: none; }
   .visit .arrow { transition: none; }
+  .portrait, .portrait-hint, .north-more .arrow svg { transition: none; }
+  .portrait { transform: none; }
 }

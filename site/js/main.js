@@ -1,5 +1,7 @@
 /**
- * 念誠's page: the mission over a crumpled paper ball that opens into the Paper Pals (unfold.js, three.js), then Resonance on its warm paper, and a foot.
+ * 念誠's page: the mission over a crumpled paper ball that opens into the Paper Pals (unfold.js, three.js), then
+ * Andy Puddicombe, someone I look up to (a photo card that tilts toward the pointer), then Resonance on
+ * its warm paper, and a foot that is a dusk scene: a paper lantern on still water (footer3d.js).
  *
  * Everything here is the 共振 Resonance site's own language, by way of the team's business card
  * (Resonance-Business-Card): blobs.js is its port of the hero's metaball blobs, puppet.js + cast.js +
@@ -15,6 +17,7 @@ import {
   arrowUpRightIcon,
   wavyLine,
   makePrng,
+  wobRect,
   INK,
   INK_STRONG,
 } from './organic.js';
@@ -196,6 +199,23 @@ function setupHandDrawn() {
     el.append(s);
   }
   for (const el of document.querySelectorAll('.visit')) organicButton(el, { variant: 'solid' });
+  // The language switch and the foot's links are Resonance's organic buttons too: a wobbly, curve-clipped face
+  // and the ink-wash brush on hover. Their own children become the label.
+  const label = (el) => {
+    const l = document.createElement('span');
+    l.className = 'o-label';
+    l.append(...el.childNodes);
+    el.append(l);
+  };
+  const lang = document.getElementById('lang');
+  if (lang) {
+    label(lang);
+    organicButton(lang, { variant: 'tonal', seed: 53, grain: 0.22 });
+  }
+  document.querySelectorAll('.foot-links a').forEach((a, i) => {
+    label(a);
+    organicButton(a, { variant: 'night', seed: 701 + i * 37, grain: 0 });
+  });
   for (const el of document.querySelectorAll('.pen-link')) organicLink(el);
 }
 
@@ -513,7 +533,16 @@ function setupHero() {
     const r = hero.getBoundingClientRect();
     const top = (words.getBoundingClientRect().bottom - r.top) / r.height;
     const bottom = cue ? (r.bottom - cue.getBoundingClientRect().top) / r.height : 0.08;
-    scene.setClearance?.(top, bottom);
+    // On a wide window the words hold the left column: where their ink actually ends (not the box), plus a gap.
+    let right = 0;
+    const range = document.createRange();
+    for (const el of words.querySelectorAll('.line')) {
+      if (!el.offsetParent) continue;
+      range.selectNodeContents(el);
+      for (const q of range.getClientRects()) right = Math.max(right, q.right);
+    }
+    const left = right ? (right - r.left) / r.width + 0.04 : 0;
+    scene.setClearance?.(top, bottom, left);
   };
   addEventListener('resize', () => requestAnimationFrame(clearance), { passive: true });
   document.fonts?.ready.then(() => requestAnimationFrame(clearance));
@@ -536,7 +565,7 @@ function setupHero() {
   addEventListener('resize', onScroll, { passive: true });
   apply();
   cue?.addEventListener('click', (e) => {
-    const next = document.getElementById('resonance');
+    const next = document.getElementById('north-star');
     if (!next) return;
     e.preventDefault();
     next.scrollIntoView({ behavior: still() ? 'auto' : 'smooth' });
@@ -593,6 +622,162 @@ function setupHero() {
   else setTimeout(load, 120);
 }
 
+// ── 2. someone I look up to ─────────────────────────────────────────────
+
+/**
+ * Andy Puddicombe's portrait: a printed photo card in a paper mount, a pen line round it. A mouse tilts it toward
+ * itself in 3D (at most ~6°, through a spring), a soft sheen of light slides across the print, and its shadow
+ * falls the other way; leaving lets it settle flat again. The photograph itself never changes. On touch and under
+ * reduced motion the card stays still and only answers a press (css/site.css).
+ */
+function setupNorthStar() {
+  const frame = document.querySelector('[data-portrait]');
+  const card = frame?.closest('.portrait');
+  if (!frame || !card) return;
+  // The pen line: a wobbly rounded rectangle just outside the mount, redrawn to its size.
+  const line = svg('svg', { class: 'portrait-line', 'aria-hidden': 'true', focusable: 'false' });
+  const path = svg('path', { fill: 'none', stroke: 'currentColor', 'stroke-width': INK, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' });
+  line.append(path);
+  card.append(line);
+  new ResizeObserver(() => {
+    const W = frame.offsetWidth + 14;
+    const H = frame.offsetHeight + 14;
+    line.setAttribute('viewBox', `-1 -1 ${W + 2} ${H + 2}`);
+    path.setAttribute('d', wobRect(W, H, 24, 29, 1.6));
+  }).observe(frame);
+
+  if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  const MAX = 6;
+  const st = { rx: { x: 0, v: 0 }, ry: { x: 0, v: 0 }, k: { x: 0, v: 0 } };
+  const tgt = { rx: 0, ry: 0, k: 0, sx: 50, sy: 30 };
+  let raf = 0;
+  let last = 0;
+  const step = (s, to, dt) => {
+    // A soft spring: quick enough to follow the hand, damped so it never wobbles.
+    const w = 9;
+    s.v += (w * w * (to - s.x) - 2 * 0.86 * w * s.v) * dt;
+    s.x += s.v * dt;
+  };
+  const tick = (ts) => {
+    raf = 0;
+    const dt = Math.min(0.033, last ? (ts - last) / 1000 : 0.016);
+    last = ts;
+    for (const [k, s] of Object.entries(st)) step(s, tgt[k], dt);
+    card.style.setProperty('--rx', `${st.rx.x.toFixed(3)}deg`);
+    card.style.setProperty('--ry', `${st.ry.x.toFixed(3)}deg`);
+    card.style.setProperty('--tilt', st.k.x.toFixed(3));
+    card.style.setProperty('--sx', `${tgt.sx.toFixed(1)}%`);
+    card.style.setProperty('--sy', `${tgt.sy.toFixed(1)}%`);
+    // The shadow falls away from the side that lifts.
+    card.style.setProperty('--shx', `${(-st.ry.x * 1.6).toFixed(2)}px`);
+    card.style.setProperty('--shy', `${(st.rx.x * 1.6).toFixed(2)}px`);
+    const moving = Object.entries(st).some(([k, s]) => Math.abs(s.v) > 0.002 || Math.abs(s.x - tgt[k]) > 0.002);
+    if (moving) raf = requestAnimationFrame(tick);
+    else last = 0;
+  };
+  const go = () => {
+    if (!raf) raf = requestAnimationFrame(tick);
+  };
+  card.addEventListener('pointermove', (e) => {
+    if (still()) return;
+    const r = card.getBoundingClientRect();
+    const u = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    const v = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+    tgt.ry = (u - 0.5) * 2 * MAX;
+    tgt.rx = -(v - 0.5) * 2 * MAX * 0.8;
+    tgt.k = 1;
+    tgt.sx = u * 100;
+    tgt.sy = v * 100;
+    go();
+  });
+  card.addEventListener('pointerleave', () => {
+    tgt.rx = tgt.ry = tgt.k = 0;
+    go();
+  });
+}
+
+/** Text blocks below the hero rise into place as they come into view (once each); everything shows at once if calm. */
+function setupReveal() {
+  if (still() || !('IntersectionObserver' in window)) return;
+  const items = [...document.querySelectorAll('[data-reveal]')];
+  // Siblings that arrive together follow one another by a breath.
+  const groups = new Map();
+  for (const el of items) {
+    const key = el.closest('.north-copy, .resonance, .north') ?? el.parentElement;
+    const i = groups.get(key) ?? 0;
+    groups.set(key, i + 1);
+    el.style.setProperty('--reveal-delay', `${Math.min(i, 5) * 90}ms`);
+  }
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        e.target.setAttribute('data-shown', '');
+        io.unobserve(e.target);
+      }
+    },
+    { rootMargin: '0px 0px -8% 0px', threshold: 0.01 },
+  );
+  // Anything already on screen (a reload halfway down) shows right away, without the rise.
+  const vh = innerHeight;
+  for (const el of items) {
+    if (el.getBoundingClientRect().top < vh * 0.92) el.setAttribute('data-shown', '');
+    else io.observe(el);
+  }
+  document.documentElement.setAttribute('data-reveal-on', '');
+  reducedMotion.addEventListener('change', () => {
+    if (still()) items.forEach((el) => el.setAttribute('data-shown', ''));
+  });
+}
+
+// ── the foot: a paper lantern on dusk water ─────────────────────────────
+
+/**
+ * The foot's scene (footer3d.js) loads only when the foot is near, and draws only while it is on screen. It is told
+ * where the open space is (.foot-stage); under reduced motion it draws one still frame. Without WebGL the foot keeps
+ * a quiet CSS dusk.
+ */
+function setupFooter() {
+  const foot = document.querySelector('[data-foot]');
+  const host = foot?.querySelector('[data-foot3d]');
+  const stageEl = foot?.querySelector('[data-foot-stage]');
+  if (!foot || !host || !stageEl) return;
+  let scene = null;
+  const stage = () => {
+    if (!scene) return;
+    const r = host.getBoundingClientRect();
+    const s = stageEl.getBoundingClientRect();
+    scene.setStage((s.top - r.top) / r.height, (s.bottom - r.top) / r.height);
+  };
+  const start = () =>
+    import('./footer3d.js')
+      .then(({ startFooterScene }) => {
+        scene = startFooterScene(foot, host, { still: still() });
+        if (!scene) return;
+        foot.setAttribute('data-scene', '');
+        stage();
+        new ResizeObserver(stage).observe(stageEl);
+        document.addEventListener('lang:change', () => requestAnimationFrame(stage));
+        reducedMotion.addEventListener('change', () => scene.setStill(still()));
+        foot.addEventListener('foot3d:lost', () => {
+          scene.destroy();
+          scene = null;
+          foot.removeAttribute('data-scene');
+        });
+      })
+      .catch(() => {});
+  const near = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        near.disconnect();
+        start();
+      }
+    },
+    { rootMargin: '900px 0px' },
+  );
+  near.observe(foot);
+}
+
 // ── go ──────────────────────────────────────────────────────────────────
 
 document.getElementById('year').textContent = String(new Date().getFullYear());
@@ -602,6 +787,9 @@ setupIcons();
 setupHandDrawn();
 setupPals();
 setupBlobs();
+setupNorthStar();
+setupReveal();
+setupFooter();
 // Draw the marks under the words once their faces are in (the line sits under the real glyphs), or after a
 // moment regardless: the Chinese faces come in many small pieces, and the page shouldn't wait on all of them.
 Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 1200))]).then(drawPenMarks);

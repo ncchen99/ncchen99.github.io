@@ -88,6 +88,7 @@
 <link rel="modulepreload" href="js/organic.js">
 <link rel="modulepreload" href="js/puppet.js">
 <link rel="modulepreload" href="js/cast.js">
+<link rel="modulepreload" href="js/footer3d.js">
 </head>
 <body>
 <a class="skip" href="#mission"><span data-l="zh">跳到內容</span><span data-l="en">Skip to content</span></a>
@@ -101,25 +102,62 @@
 <main>
   <!-- ── 1. The mission, over a crumpled ball of paper that opens into the Paper Pals (js/unfold.js) ──
        One screen. The story plays by itself on load: the balls drop (the paper ripples), Tuck opens, its ring
-       wakes Twine and Nod; then a quiet 向下捲動 cue. Below it, the same cream paper carries on into Page 2. -->
+       wakes Twine and Nod; then a quiet 向下捲動 cue. A wide window gives the sentence the left column and the pals
+       the space to its right; a phone stacks them. Below, the same cream paper carries on into Page 2. -->
   <section class="hero" id="mission" aria-labelledby="mission-title">
     <div class="hero-stage">
       <div class="unfold" data-unfold aria-hidden="true"></div>
       <div class="hero-words">
         <h1 class="mission-title" id="mission-title">
-          <span data-l="zh"><span class="line">在日常裡練習智慧與慈悲，</span><span class="line">讓這份力量<span class="pen-mark" data-pen="7">傳遞</span>給更多人。</span></span>
-          <span data-l="en" lang="en"><span class="line">Practice wisdom and compassion in daily life,</span> <span class="line">and <span class="pen-mark" data-pen="7">share</span> that strength with more people.</span></span>
+          <span data-l="zh"><span class="line">在日常裡練習智慧與慈悲</span><span class="line">讓這份力量<span class="pen-mark" data-pen="7">傳遞</span>給更多人</span></span>
+          <span data-l="en" lang="en"><span class="line">Practice wisdom and compassion in daily life</span> <span class="line">and <span class="pen-mark" data-pen="7">share</span> that strength with more people</span></span>
         </h1>
       </div>
-      <a class="scroll-cue" href="#resonance" data-scroll-cue>
+      <a class="scroll-cue" href="#north-star" data-scroll-cue>
         <span data-l="zh">向下捲動</span><span data-l="en" lang="en">Scroll down</span>
         <svg viewBox="0 0 18 12" aria-hidden="true"><path d="M2 3.5 Q5.6 6.8 9 9.2 Q12.6 6.6 16 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </a>
     </div>
   </section>
 
+  <!-- ── 2. Someone I look up to: Andy Puddicombe ─────────────────────────
+       The portrait is a printed photo card: it tilts toward a mouse in 3D and a soft sheen of light slides over it
+       (js/main.js, setupNorthStar); on touch and under reduced motion it stays still and only answers a press.
+       Photo: "Andy Puddicombe" by Web Summit (https://www.flickr.com/photos/websummit/15523963710/), CC BY 2.0
+       (https://creativecommons.org/licenses/by/2.0/), via Wikimedia Commons
+       (https://commons.wikimedia.org/wiki/File:Andy_Puddicombe.jpg); cropped, the stage backdrop replaced with
+       paper, colour graded warm. -->
+  <section class="band band--north" id="north-star" aria-labelledby="north-title">
+    <div class="wrap north">
+      <figure class="north-figure" data-reveal>
+        <a class="portrait" href="https://www.headspace.com/teachers/andy-puddicombe" target="_blank" rel="noopener">
+          <span class="portrait-frame" data-portrait>
+            <img src="assets/andy-puddicombe.webp" width="1040" height="1300" loading="lazy" decoding="async" alt="">
+            <span class="portrait-sheen" aria-hidden="true"></span>
+          </span>
+          <span class="portrait-hint" aria-hidden="true">Headspace<span class="arrow"></span></span>
+          <span class="visually-hidden" data-l="zh">Andy Puddicombe 的照片，在 Headspace 認識他（另開新分頁）</span>
+          <span class="visually-hidden" data-l="en">Photo of Andy Puddicombe. Meet him on Headspace (opens in a new tab)</span>
+        </a>
+        <figcaption class="credit"><span data-l="zh">照片</span><span data-l="en">Photo</span> · <a href="https://commons.wikimedia.org/wiki/File:Andy_Puddicombe.jpg" target="_blank" rel="noopener">Web Summit</a>, <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a></figcaption>
+      </figure>
+      <div class="north-copy">
+        <p class="kicker" data-reveal><span data-l="zh">我的偶像</span><span data-l="en" lang="en">Someone I Look Up To</span></p>
+        <h2 class="north-title" id="north-title" lang="en" data-reveal>Andy Puddicombe</h2>
+        <p class="north-sub" data-reveal><span data-l="zh">Headspace 共同創辦人</span><span data-l="en" lang="en">Co-founder of Headspace</span></p>
+        <div class="north-body" data-reveal>
+          <p><span data-l="zh">他曾出家修行，卻在回到現代生活時看見：面對焦慮與壓力，冥想其實是一套很實在的工具——只要拿掉宗教儀式的距離感，就能真正幫到每一個人。</span><span data-l="en" lang="en">After years as a Buddhist monk, Andy saw that meditation didn’t have to stay behind religious walls—it could be a practical, everyday tool for modern stress and anxiety.</span></p>
+          <p><span data-l="zh">還俗後創辦 Headspace 的他，起初其實並不相信手機 App，幾乎是在走投無路下才嘗試推出；沒想到最終正是透過商業與科技的力量，讓這份平靜觸及了全球數千萬人。把修行裡學到最重要的事，用真實可行的方式傳遞給更多人，他一直是我學習的對象。</span><span data-l="en" lang="en">When he co-founded Headspace, he didn’t even believe in building a phone app—it was only a last resort. Yet it was through business and technology that this calm reached tens of millions around the world. Taking what matters most from daily practice and finding a real-world way to share it makes him someone I keep learning from.</span></p>
+        </div>
+        <p class="north-more" data-reveal>
+          <a class="pen-link" href="https://www.headspace.com/teachers/andy-puddicombe" target="_blank" rel="noopener"><span data-l="zh">在 Headspace 認識他</span><span data-l="en" lang="en">Meet him on Headspace</span> <span class="arrow" aria-hidden="true"></span></a>
+        </p>
+      </div>
+    </div>
+  </section>
+
   <!-- The Resonance band keeps its own sheet of paper and its drifting blobs. -->
-  <!-- ── 2. Resonance ─────────────────────────────────────────────────── -->
+  <!-- ── 3. Resonance ─────────────────────────────────────────────────── -->
   <section class="band band--resonance" id="resonance" data-scene="resonance" aria-labelledby="resonance-title">
     <div class="blobs" data-blobs aria-hidden="true"></div>
     <div class="wrap resonance">
@@ -127,16 +165,16 @@
         <span class="brand-mark" data-icon="resonance-mark" aria-hidden="true"></span>
         <span class="brand-name"><span data-l="zh">共振</span> Resonance</span>
       </p>
-      <h2 class="resonance-title" id="resonance-title">
+      <h2 class="resonance-title" id="resonance-title" data-reveal>
         <span data-l="zh">用故事<span class="pen-mark" data-pen="13">回應</span>故事</span>
         <span data-l="en" lang="en">Answer stories with <span class="pen-mark" data-pen="13">stories</span></span>
       </h2>
-      <p class="lead">
+      <p class="lead" data-reveal>
         <span data-l="zh">一個用故事卡片彼此交流的地方：回應不是按讚，而是另一段故事</span>
         <span data-l="en" lang="en">A place to share life stories as cards, where a reply isn’t a like but a story of your own.</span>
       </p>
 
-      <div class="resonance-body">
+      <div class="resonance-body" data-reveal>
         <p class="why">
           <span data-l="zh">我們相信故事的力量：每個人生而立體而獨特，都帶著自己珍貴的人生經驗；而故事，是串聯人與人、發揮影響力最好的途徑，這是我們打造「共振」的原因。使用者把一段人生寫成一張故事卡片；讀到觸動自己的故事時，回應不是按讚，而是寫下自己的卡片去「共振」它，讓生命影響生命。</span>
           <span data-l="en" lang="en">We believe in the power of stories. Every person is born whole, many-sided and unique, carrying life experience no one else has, and stories are the best way to connect people and make a difference. That is why we built Resonance. People write a stretch of their life as a story card. When a story moves them, they don’t answer with a like: they write a card of their own to resonate with it. Let lives influence lives.</span>
@@ -165,25 +203,29 @@
   </section>
 </main>
 
-<footer class="band band--foot">
+<!-- ── The foot: 暮色微光, a paper lantern on still dusk water (js/footer3d.js) ─────────────────────
+     The day the page began with has gone down. The scene fills the foot behind the words; the invitation and the
+     links sit in the dark sky above it, the lantern in the open space (.foot-stage) in the middle, the copyright
+     over the dark water at the bottom. -->
+<footer class="band band--foot" data-foot>
   <svg class="edge" data-edge="9" aria-hidden="true" focusable="false"></svg>
+  <div class="foot-scene" data-foot3d aria-hidden="true"></div>
   <div class="wrap foot">
-    <p class="foot-name">
-      <span data-l="zh"><span class="foot-name-main">念誠</span><span class="foot-name-alt" lang="en">Nian-Cheng</span></span>
-      <span data-l="en" lang="en"><span class="foot-name-main">Nian-Cheng</span><span class="foot-name-alt" lang="zh-Hant">念誠</span></span>
-    </p>
-    <p class="foot-motto"><span data-l="zh">很期待收到你的訊息</span><span data-l="en" lang="en">I’d love to hear from you</span></p>
-    <ul class="foot-links" aria-label="Links">
-      <li>
-        <a data-l="zh" href="https://resonance.channel/zh-TW/u/%E5%BF%B5%E8%AA%A0" target="_blank" rel="noopener"><span class="icon" data-icon="resonance"></span><span>共振</span></a>
-        <a data-l="en" href="https://resonance.channel/en/u/%E5%BF%B5%E8%AA%A0" target="_blank" rel="noopener"><span class="icon" data-icon="resonance"></span><span>Resonance</span></a>
-      </li>
-      <li><a href="https://github.com/ncchen99" target="_blank" rel="noopener"><span class="icon" data-icon="github"></span><span>GitHub</span></a></li>
-      <li><a href="https://www.instagram.com/ncchen.foss/" target="_blank" rel="noopener"><span class="icon" data-icon="instagram"></span><span>Instagram</span></a></li>
-      <li><a href="https://www.facebook.com/ncchen99" target="_blank" rel="noopener"><span class="icon" data-icon="facebook"></span><span>Facebook</span></a></li>
-      <li><a href="https://ncchen99.github.io/blog/"><span class="icon" data-icon="blog"></span><span data-l="zh">部落格</span><span data-l="en">Blog</span></a></li>
-      <li><a href="mailto:ncchen99@gmail.com"><span class="icon" data-icon="mail"></span><span>ncchen99@gmail.com</span></a></li>
-    </ul>
+    <div class="foot-head">
+      <p class="foot-motto"><span data-l="zh">很期待收到你的訊息</span><span data-l="en" lang="en">I’d love to hear from you</span></p>
+      <ul class="foot-links" aria-label="Links">
+        <li>
+          <a data-l="zh" href="https://resonance.channel/zh-TW/u/%E5%BF%B5%E8%AA%A0" target="_blank" rel="noopener"><span class="icon" data-icon="resonance"></span><span>共振</span></a>
+          <a data-l="en" href="https://resonance.channel/en/u/%E5%BF%B5%E8%AA%A0" target="_blank" rel="noopener"><span class="icon" data-icon="resonance"></span><span>Resonance</span></a>
+        </li>
+        <li><a href="https://github.com/ncchen99" target="_blank" rel="noopener"><span class="icon" data-icon="github"></span><span>GitHub</span></a></li>
+        <li><a href="https://www.instagram.com/ncchen.foss/" target="_blank" rel="noopener"><span class="icon" data-icon="instagram"></span><span>Instagram</span></a></li>
+        <li><a href="https://www.facebook.com/ncchen99" target="_blank" rel="noopener"><span class="icon" data-icon="facebook"></span><span>Facebook</span></a></li>
+        <li><a href="https://ncchen99.github.io/blog/"><span class="icon" data-icon="blog"></span><span data-l="zh">部落格</span><span data-l="en">Blog</span></a></li>
+        <li><a href="mailto:ncchen99@gmail.com"><span class="icon" data-icon="mail"></span><span>ncchen99@gmail.com</span></a></li>
+      </ul>
+    </div>
+    <div class="foot-stage" data-foot-stage aria-hidden="true"></div>
     <p class="copy">© <span id="year">2026</span> <span data-l="zh">念誠</span><span data-l="en">Nian-Cheng</span> · <span lang="en">Let lives influence lives.</span></p>
   </div>
 </footer>
