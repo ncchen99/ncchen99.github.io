@@ -1,7 +1,7 @@
 /**
  * 念誠's page: the mission over a crumpled paper ball that opens into the Paper Pals (unfold.js, three.js), then
- * Andy Puddicombe, someone I look up to (a photo card that tilts toward the pointer), then Resonance on
- * its warm paper, and a foot that is a dusk scene: a paper lantern on still water (footer3d.js).
+ * Resonance on its warm paper, then Andy Puddicombe, someone I look up to (a photo card that tilts toward the
+ * pointer), and a foot that is a dusk scene: a paper lantern on still water (footer3d.js).
  *
  * Everything here is the 共振 Resonance site's own language, by way of the team's business card
  * (Resonance-Business-Card): blobs.js is its port of the hero's metaball blobs, puppet.js + cast.js +
@@ -558,7 +558,7 @@ function setupHero() {
   addEventListener('resize', onScroll, { passive: true });
   apply();
   cue?.addEventListener('click', (e) => {
-    const next = document.getElementById('north-star');
+    const next = document.getElementById('resonance');
     if (!next) return;
     e.preventDefault();
     next.scrollIntoView({ behavior: still() ? 'auto' : 'smooth' });
@@ -615,7 +615,7 @@ function setupHero() {
   else setTimeout(load, 120);
 }
 
-// ── 2. someone I look up to ─────────────────────────────────────────────
+// ── 3. someone I look up to ─────────────────────────────────────────────
 
 /**
  * Andy Puddicombe's portrait, in Resonance's picture shape (OrganicImage): no frame, the photo cut to a wobbly

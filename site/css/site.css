@@ -337,10 +337,9 @@ main { position: relative; isolation: isolate; }
 @keyframes wave { from { transform: rotate(var(--from)); } to { transform: rotate(var(--to)); } }
 
 
-/* ── 2. Someone I look up to ─────────────────────────────────────────────────── */
-/* The same cream paper, Page 1 straight into it. Z-pattern: Page 1 has the words left and the pals right, so here
-   the portrait is left and the words right; Resonance after it is words first again. */
-.band--north { background: var(--cream); padding-block: clamp(64px, 9vw, 140px) clamp(40px, 6vw, 96px); }
+/* ── 3. Someone I look up to ─────────────────────────────────────────────────── */
+/* The same cream paper, after Resonance: portrait left and words right. */
+.band--north { background: var(--cream); padding-block: clamp(40px, 6vw, 96px) clamp(64px, 8vw, 112px); }
 .north {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
@@ -455,7 +454,6 @@ main { position: relative; isolation: isolate; }
   line-height: 1.06;
   letter-spacing: -0.02em;
 }
-.north-sub { margin-top: 10px; font-size: clamp(15px, 1.3vw, 17px); color: var(--ink-soft); letter-spacing: 0.04em; }
 .north-body { margin-top: clamp(26px, 3vw, 38px); display: grid; gap: 1.1em; }
 /* Long reading copy in the body face (Juice review): the serif stays for titles, the paragraphs read lighter. */
 .north-body p {
@@ -466,11 +464,6 @@ main { position: relative; isolation: isolate; }
   text-wrap: pretty;
 }
 html[data-lang='en'] .north-body p { font-size: 17px; line-height: 1.7; letter-spacing: 0; }
-.north-more { margin-top: clamp(24px, 2.8vw, 34px); font-size: 16px; font-weight: 600; }
-.north-more .o-link-text { display: inline-flex; align-items: center; gap: 8px; }
-.north-more .arrow { display: inline-block; width: 12px; height: 12px; }
-.north-more .arrow svg { display: block; width: 100%; height: 100%; transition: translate 400ms var(--ease-settle); }
-.north-more a:hover .arrow svg { translate: 2px -2px; }
 
 /* Text blocks rise into place as they come into view: a little opacity and a few px, nothing you'd notice. */
 html[data-reveal-on] [data-reveal] {
@@ -480,8 +473,8 @@ html[data-reveal-on] [data-reveal] {
 }
 html[data-reveal-on] [data-reveal][data-shown] { opacity: 1; translate: 0 0; }
 
-/* ── 3. Resonance ────────────────────────────────────────────────────── */
-.band--resonance { padding-block: clamp(40px, 6vw, 96px) clamp(64px, 8vw, 112px); background: var(--cream); }
+/* ── 2. Resonance ────────────────────────────────────────────────────── */
+.band--resonance { padding-block: clamp(64px, 9vw, 140px) clamp(40px, 6vw, 96px); background: var(--cream); }
 .resonance {
   display: grid;
   /* The pals get a column their own width, as 摺摺 does above: never spilling past the page or onto the lead. */
@@ -676,7 +669,7 @@ html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style:
   .mission-title [lang='en'] { font-size: min(34px, calc((100vw - 2 * var(--pad-x)) / 9.4)); line-height: 1.18; }
   .mission-title [lang='en'] .line + .line { margin-top: 0.1em; }
   .hero-words { padding-top: clamp(96px, 17svh, 160px); }
-  .band--resonance { padding-top: 32px; }
+  .band--resonance { padding-top: 56px; }
   /* The lantern first, high in the dusk; then the invitation, the links and the line, stacked under it. */
   .foot {
     grid-template-rows: minmax(clamp(260px, 44svh, 400px), auto) auto auto;
@@ -693,7 +686,7 @@ html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style:
 
   .stage--meet { --mm: clamp(0.36px, 0.11vw, 0.46px); gap: 14px; margin-top: 32px; min-height: calc(var(--mm) * 470); }
   .resonance-body { margin-top: 40px; }
-  .band--north { padding-top: 56px; }
+  .band--north { padding-top: 32px; }
   .north-figure { width: min(100%, 360px); justify-self: center; }
   .north-body p { font-size: 16px; }
   html[data-lang='en'] .north-body p { font-size: 17px; }
@@ -714,6 +707,6 @@ html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style:
   .pen-mark[data-drawn] path { transition: none; }
   .foot-scene canvas, .foot-links a, .lang-wash[data-ready] { transition: none; }
   .visit .arrow { transition: none; }
-  .portrait, .portrait-hint, .north-more .arrow svg { transition: none; }
+  .portrait, .portrait-hint { transition: none; }
   .portrait { transform: none; }
 }
