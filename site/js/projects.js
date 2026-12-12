@@ -6,7 +6,7 @@
 import { GROUPS, PROJECTS } from './projects-data.js';
 import { CAST } from './cast.js';
 import { puppetEl, reach, mmPerUnit } from './puppet.js';
-import { organicButton, organicBare, organicDivider, arrowUpRightIcon, wobRect, makePrng, wavyLine, INK } from './organic.js';
+import { organicButton, organicBare, organicDivider, arrowUpRightIcon, wobRect, makePrng, wavyLine, INK, INK_STRONG } from './organic.js';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const still = () => reducedMotion.matches;
@@ -120,6 +120,41 @@ const NEW_TAB = { zh: '（另開新分頁）', en: ' (opens in a new tab)' };
 
 const live = h('p', { class: 'visually-hidden', role: 'status', 'aria-live': 'polite' });
 
+// The copy and done marks, in the pen of the site's other icons (js/organic.js): two sheets, a tick.
+const ICON_SVG = (inner) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${INK_STRONG}" stroke-linecap="round" ` +
+  `stroke-linejoin="round" aria-hidden="true" focusable="false">${inner}</svg>`;
+const COPY_ICON = ICON_SVG(
+  '<path d="M9.1,8.9 C12.6,8.6 16.4,8.7 19.9,8.9 C20.2,12.6 20.1,16.4 19.9,20.0 C16.3,20.3 12.6,20.2 9.0,19.9 C8.8,16.3 8.8,12.6 9.1,8.9 Z"/>' +
+    '<path d="M15.0,5.6 C14.9,4.9 14.9,4.4 14.9,4.0 C11.3,3.8 7.6,3.8 4.1,4.1 C3.9,7.7 3.9,11.3 4.1,14.9 C4.6,15.0 5.2,15.0 5.8,15.0"/>',
+);
+const DONE_ICON = ICON_SVG('<path d="M4.6,12.9 C6.6,14.4 8.3,16.2 9.8,18.3 C12.4,13.6 15.6,9.4 19.6,5.9"/>');
+const GITHUB_ICON = ICON_SVG(
+  '<path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 ' +
+    '20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 ' +
+    '5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>',
+);
+
+const COPY_LABEL = { zh: '複製指令', en: 'Copy the command' };
+const SOURCE_LABEL = { zh: '原始碼（GitHub）', en: 'Source (GitHub)' };
+
+/** Elements whose aria-label and title follow the language switch: [el, {zh, en}, suffix?]. */
+const labelled = [];
+function label(el, t, suffix) {
+  labelled.push([el, t, suffix]);
+  const lang = langOf();
+  el.setAttribute('aria-label', t[lang] + (suffix ? suffix[lang] : ''));
+  el.setAttribute('title', t[lang]);
+}
+function syncLabels() {
+  const lang = langOf();
+  for (const [el, t, suffix] of labelled) {
+    const v = el.dataset.done != null && el.doneLabel ? el.doneLabel : t;
+    el.setAttribute('aria-label', v[lang] + (suffix ? suffix[lang] : ''));
+    el.setAttribute('title', v[lang]);
+  }
+}
+
 async function copy(text, button) {
   let ok = false;
   try {
@@ -131,25 +166,38 @@ async function copy(text, button) {
     if (code) getSelection().selectAllChildren(code);
   }
   const done = ok ? { zh: '已複製', en: 'Copied' } : { zh: '請手動複製', en: 'Copy it by hand' };
-  button.dataset.done = '';
-  const label = button.querySelector('.cmd-label');
-  if (label) {
-    const was = label.innerHTML;
-    label.replaceChildren(...both(done));
-    setTimeout(() => {
-      label.innerHTML = was;
-      delete button.dataset.done;
-    }, 1800);
-  }
+  clearTimeout(button.doneTimer);
+  button.dataset.done = ok ? 'ok' : 'manual';
+  button.doneLabel = done;
+  if (ok) button.querySelector('.cmd-icon').innerHTML = DONE_ICON;
+  syncLabels();
+  button.doneTimer = setTimeout(() => {
+    button.querySelector('.cmd-icon').innerHTML = COPY_ICON;
+    delete button.dataset.done;
+    button.doneLabel = null;
+    syncLabels();
+  }, 1800);
   live.textContent = done[langOf()];
 }
 
-/** A command with its copy button. */
+/** A command with its copy button: an icon, named for screen readers. */
 function cmdLine(cmd, seed) {
-  const btn = h('button', { type: 'button', class: 'cmd-copy' }, h('span', { class: 'cmd-label' }, ...both({ zh: '複製', en: 'Copy' })));
+  const icon = h('span', { class: 'cmd-icon', 'aria-hidden': 'true' });
+  icon.innerHTML = COPY_ICON;
+  const btn = h('button', { type: 'button', class: 'cmd-copy' }, icon);
+  label(btn, COPY_LABEL);
   btn.addEventListener('click', () => copy(cmd, btn));
   organicBare(btn, { seed });
   return h('div', { class: 'cmd' }, h('code', {}, cmd), btn);
+}
+
+/** The source on GitHub as a ghost icon button, when it's the only other way in. */
+function repoButton(url, seed) {
+  const a = h('a', { class: 'p-repo', href: url, target: '_blank', rel: 'noopener' });
+  a.innerHTML = GITHUB_ICON;
+  label(a, SOURCE_LABEL, NEW_TAB);
+  organicBare(a, { seed });
+  return a;
 }
 
 /** The big button for a project. */
@@ -298,15 +346,20 @@ function projectEl(p, env, index) {
       first = { ...first, elsewhere: true };
     }
     const others = rest.map((g) => otherLine(g, nextSeed()));
-    if (p.repo) {
-      others.push(otherLine({ kind: 'site', url: p.repo, label: { zh: '原始碼（GitHub）', en: 'Source (GitHub)' } }, nextSeed()));
-    }
     act = h('div', { class: 'p-act', 'data-primary': first.kind }, primaryButton(first, nextSeed()));
     if (first.req) act.append(h('p', { class: 'p-req' }, ...both(first.req)));
-    if (others.length) {
+    if (!others.length && p.repo) {
+      // Only the source besides: no fold to open, just the GitHub mark beside the button.
+      act.classList.add('p-act--row');
+      act.append(repoButton(p.repo, nextSeed()));
+    } else if (others.length) {
+      if (p.repo) others.push(otherLine({ kind: 'site', url: p.repo, label: SOURCE_LABEL }, nextSeed()));
       const sum = h('summary', {}, h('span', {}, ...both({ zh: '其他平台', en: 'Other platforms' })), chevron());
       organicBare(sum, { seed: nextSeed() });
-      act.append(h('details', { class: 'p-others' }, sum, h('ul', {}, others)));
+      const det = h('details', { class: 'p-others' }, sum, h('ul', {}, others));
+      // Open, the list takes the button's place, so the row doesn't grow; closed, the button comes back.
+      det.addEventListener('toggle', () => act.toggleAttribute('data-open', det.open));
+      act.append(det);
     }
   }
 
@@ -387,6 +440,7 @@ function applyLang(lang) {
   document.querySelector('meta[name="description"]')?.setAttribute('content', META[lang].description);
   document.getElementById('lang').setAttribute('aria-label', META[lang].toggle);
   syncAlt();
+  syncLabels();
   document.dispatchEvent(new CustomEvent('lang:change'));
 }
 
@@ -475,7 +529,7 @@ function setupHandDrawn() {
   const home = document.querySelector('.home-link');
   if (home) organicBare(home, { seed: 91 });
   const back = document.querySelector('.p-foot-home');
-  if (back) organicButton(back, { variant: 'tonal', seed: 311 });
+  if (back) organicBare(back, { seed: 311 });
   // A ground under 摺摺's feet: a pen line, not a shadow.
   for (const el of document.querySelectorAll('.ground')) {
     el.innerHTML =

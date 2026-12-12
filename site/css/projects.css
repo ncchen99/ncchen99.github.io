@@ -41,21 +41,11 @@
 .p-title {
   font-family: var(--font-serif-zh);
   font-weight: 700;
-  font-size: clamp(44px, 6vw, 84px);
+  font-size: clamp(38px, 5.2vw, 72px);
   line-height: 1.15;
   letter-spacing: 0.08em;
 }
 .p-title [lang='en'] { font-family: var(--font-display); letter-spacing: -0.025em; line-height: 1.02; }
-.p-lead {
-  margin-top: clamp(18px, 2vw, 26px);
-  max-width: 31em;
-  font-size: clamp(17px, 1.5vw, 19px);
-  line-height: 1.8;
-  letter-spacing: 0.02em;
-  color: var(--ink-soft);
-  text-wrap: pretty;
-}
-.p-lead [lang='en'] { letter-spacing: 0; line-height: 1.65; }
 .stage--solo { --mm: clamp(0.5px, 0.05vw + 0.42px, 0.74px); padding-bottom: 4px; margin-right: clamp(0px, 3vw, 48px); }
 .stage--solo .ground { width: 150%; }
 
@@ -71,7 +61,6 @@
   letter-spacing: 0.06em;
 }
 .p-group-title [lang='en'] { font-family: var(--font-display); letter-spacing: -0.015em; }
-.p-group-lead { font-size: 16px; color: var(--ink-soft); letter-spacing: 0.02em; }
 .p-rule { display: block; margin-top: 18px; color: var(--o-rule); }
 
 .p-list { list-style: none; margin: 0; padding: 0; }
@@ -167,9 +156,9 @@
 /* ── the way in ──────────────────────────────────────────────────────── */
 .p-act { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
 .go--link {
-  min-height: 52px;
-  padding: 14px 20px;
-  font-size: 15.5px;
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: 14.5px;
   white-space: nowrap;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -185,11 +174,11 @@
   align-items: center;
   justify-content: center;
   gap: 6px 10px;
-  min-height: 52px;
-  padding: 12px 18px;
-  border-radius: 16px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 14px;
   border: 1.5px dashed color-mix(in oklch, var(--ink) 26%, transparent);
-  font-size: 15px;
+  font-size: 14px;
   color: var(--ink-soft);
   text-align: center;
 }
@@ -203,6 +192,27 @@
   color: var(--o-on-tonal);
 }
 .p-req { font-size: 13px; color: var(--ink-soft); text-align: center; }
+
+/* Open, 其他平台 takes the button's place, so the row keeps its height. */
+.p-act[data-open] > .go,
+.p-act[data-open] > .p-req { display: none; }
+
+/* Only the source besides the button: the GitHub mark as a ghost button beside it, nothing to unfold. */
+.p-act--row { flex-direction: row; align-items: center; }
+.p-act--row > .go { flex: 1 1 auto; }
+.p-list--grid .p-act--row > .go { flex: 0 1 auto; }
+.p-repo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--ink-soft);
+  transition: color 0.3s var(--ease-out);
+}
+.p-repo svg { width: 20px; height: 20px; }
+.p-repo:hover, .p-repo:focus-visible { color: var(--ink); }
 
 /* 其他平台: folded away under the button. */
 .p-others summary {
@@ -266,18 +276,22 @@
 .cmd-copy {
   flex: none;
   appearance: none;
-  min-height: 36px;
-  min-width: 44px;
-  padding: 6px 12px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   border: 0;
   border-radius: 10px;
   background: none;
-  font-size: 13.5px;
-  font-weight: 600;
   color: var(--o-on-tonal);
   cursor: pointer;
 }
-.cmd-copy[data-done] { color: var(--ink-soft); }
+.cmd-icon { display: block; width: 18px; height: 18px; }
+.cmd-icon svg { display: block; width: 100%; height: 100%; }
+.cmd-copy[data-done='ok'] .cmd-icon { animation: tick-in 320ms var(--ease-settle) both; }
+.cmd-copy[data-done='manual'] { color: var(--ink-soft); }
+@keyframes tick-in { from { opacity: 0; scale: 0.7; } to { opacity: 1; scale: 1; } }
 .go--cmd .cmd { padding-block: 10px; }
 
 /* ── Agent Skills: two skills side by side, each with its own command ── */
@@ -314,7 +328,7 @@
 .p-list--grid .p-item + .p-item { border-top: 0; }
 .p-list--grid .p-name { font-size: clamp(20px, 1.8vw, 24px); }
 .p-list--grid .p-line { font-size: 15.5px; }
-.p-list--grid .go--link { min-height: 46px; padding: 11px 22px; }
+.p-list--grid .go--link { padding-inline: 20px; }
 .p-list--grid .p-others summary { justify-content: flex-end; }
 
 /* ── the foot: the night paper, short ────────────────────────────────── */
@@ -328,7 +342,26 @@
   padding-block: clamp(48px, 6vw, 72px) max(32px, env(safe-area-inset-bottom, 0px));
 }
 .p-foot .copy { margin: 0; }
-.p-foot-home { min-height: 48px; padding: 12px 24px; font-size: 15px; font-weight: 600; }
+.p-foot-home {
+  --o-wash-color: oklch(74% 0.07 55 / 0.22);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-left: -14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--terracotta-light);
+  text-decoration: none;
+  transition: color 300ms;
+}
+.p-foot-home svg { width: 18px; height: 12px; flex: none; transition: transform 0.3s var(--ease-out); }
+.p-foot-home:hover, .p-foot-home:focus-visible { color: oklch(97% 0.03 75); }
+.p-foot-home:hover svg { transform: translateX(-2px); }
+.p-foot-home:focus-visible { outline: 2px solid oklch(88% 0.06 60 / 0.7); outline-offset: 2px; }
 .p-noscript { padding-block: 48px; }
 
 /* ── narrower windows ────────────────────────────────────────────────── */
@@ -344,8 +377,6 @@
   .stage--solo { position: absolute; top: -6px; right: var(--pad-x); margin: 0; --mm: 0.27px; }
   .stage--solo .ground { width: 120%; }
   .p-hero-words { padding-top: 22px; }
-  .p-group-head { display: block; }
-  .p-group-lead { margin-top: 6px; }
   .p-item,
   .p-item--skills,
   .p-list--grid .p-item {
@@ -359,10 +390,12 @@
   .p-list--grid .p-others summary { justify-content: center; }
   .p-media, .p-item:nth-child(even) .p-media { rotate: 0deg; }
   .p-foot-in { flex-direction: column-reverse; align-items: center; text-align: center; }
+  .p-foot-home { margin-left: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .p-media, .home-link svg, .go--link .arrow, .p-others .chev { transition: none; }
+  .p-media, .home-link svg, .p-foot-home svg, .go--link .arrow, .p-others .chev { transition: none; }
+  .cmd-copy[data-done='ok'] .cmd-icon { animation: none; }
   .p-item:hover .p-media, .p-item:focus-within .p-media { translate: none; }
   .p-others[open] ul { animation: none; }
 }

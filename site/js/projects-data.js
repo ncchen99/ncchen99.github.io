@@ -11,27 +11,21 @@
  *   soon   true while a listing is still in review. When it goes live: fill in `url`, delete `soon`.
  *
  * Every link here was checked against the project's README, store listing or repo homepage (2026-12-12).
- * Media lives in assets/projects/: <id>-1040.webp and <id>-560.webp, 16:10, or <id>.mp4 + <id>-poster.webp.
+ * Media lives in assets/projects/: <id>-1040.webp and <id>-560.webp, 16:10 (phone apps: three screens side by side, as tuckin, zplit and kalima), or <id>.mp4 + <id>-poster.webp.
  */
 
 export const GROUPS = [
   {
     id: 'mine',
     title: { zh: '推薦給大家用', en: 'Made for everyone' },
-    lead: { zh: '自己做的工具和 App，打開就能用。', en: 'Tools and apps I built myself. Open one and go.' },
   },
   {
     id: 'oss',
     title: { zh: '參與的開源專案', en: 'Open source I work on' },
-    lead: {
-      zh: '朋友或團隊發起、我也一起寫程式的專案。',
-      en: 'Projects started by friends or teams, where I write code too.',
-    },
   },
   {
     id: 'more',
     title: { zh: '其他作品', en: 'Other work' },
-    lead: { zh: '幫學校單位、老師和朋友做的網站。', en: 'Websites made for university offices, teachers and friends.' },
   },
 ];
 
@@ -130,7 +124,7 @@ export const PROJECTS = [
       zh: '跟固定的朋友圈長期分帳，誰該付誰自動算好。',
       en: 'Split costs with the same friends over time. It works out who owes whom.',
     },
-    media: { video: 'zplit', alt: { zh: '在 Zplit 群組裡新增一筆帳', en: 'Adding an expense to a Zplit group' } },
+    media: { img: 'zplit', alt: { zh: 'Zplit 的三個畫面：群組帳務、結算、帳務詳情', en: 'Three Zplit screens: a group’s expenses, who owes whom, and one expense' } },
     get: [{ kind: 'web', url: 'https://zplit.web.app' }],
     repo: 'https://github.com/ncchen99/Zplit',
   },
@@ -157,7 +151,7 @@ export const PROJECTS = [
       zh: '免費的密碼管理器，端對端加密，可以跨裝置同步。',
       en: 'A free password manager with end-to-end encryption that syncs across devices.',
     },
-    media: { img: 'safevault', alt: { zh: 'Safe Vault 桌面版的金庫總覽', en: 'Safe Vault’s vault overview on desktop' } },
+    media: { img: 'safevault', alt: { zh: 'Safe Vault 桌面版：項目列表和一筆帳號的細節（示範資料）', en: 'Safe Vault on desktop: the item list and one entry’s details (demo data)' } },
     get: [{ kind: 'web', url: 'https://5afevault.web.app/' }],
     repo: 'https://github.com/ncchen99/Safe-Vault',
   },
@@ -169,7 +163,7 @@ export const PROJECTS = [
       zh: 'AI 幫你做阿拉伯語單字卡，開一間教室把連結傳出去，拿到的人不用註冊就能聽發音。',
       en: 'AI-made Arabic flashcards in rooms you share by link. Anyone with the link can listen, no sign-up.',
     },
-    media: { img: 'kalima', alt: { zh: 'Kalima 的歡迎畫面、教室和單字卡', en: 'Kalima’s welcome screen, a room and a flashcard' } },
+    media: { img: 'kalima', alt: { zh: 'Kalima 的教室、單字卡和複習模式', en: 'A Kalima room, a flashcard and review mode' } },
     get: [{ kind: 'web', url: 'https://kalima-arabic.web.app' }],
     repo: 'https://github.com/ncchen99/Arabic-Learning',
   },
@@ -307,7 +301,7 @@ export const PROJECTS = [
       zh: '幫朋友做的攝影作品集，一本本相簿用瀑布流排開。',
       en: 'A photo portfolio made for a friend, each album laid out in a masonry grid.',
     },
-    media: { img: 'photofolio', alt: { zh: '攝影作品集首頁的相簿封面', en: 'Album covers on the portfolio’s home page' } },
+    media: { img: 'photofolio', alt: { zh: '攝影作品集首頁：攝影師介紹和相簿封面', en: 'The portfolio’s home page: the photographer and album covers' } },
     get: [{ kind: 'web', url: 'https://horseface.netlify.app/' }],
     repo: 'https://github.com/ncchen99/Photofolio',
   },
