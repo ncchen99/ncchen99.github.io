@@ -162,19 +162,6 @@ export const PROJECTS = [
     repo: 'https://github.com/ncchen99/Safe-Vault',
   },
   {
-    id: 'zipl',
-    group: 'mine',
-    name: { zh: 'Zipl 短網址', en: 'Zipl' },
-    line: {
-      zh: '貼上網址、按 Enter，短網址就已經複製好了。',
-      en: 'Paste a link, press Enter, and the short link is already copied.',
-    },
-    note: { zh: '第一次使用要輸入通行碼', en: 'Asks for a passcode the first time' },
-    media: { img: 'zipl', alt: { zh: 'Zipl 縮好網址後的畫面', en: 'Zipl after shortening a link' } },
-    get: [{ kind: 'web', url: 'https://zipl.pages.dev/' }],
-    repo: 'https://github.com/ncchen99/Zipl',
-  },
-  {
     id: 'kalima',
     group: 'mine',
     name: { zh: 'Kalima 阿拉伯語教室', en: 'Kalima' },
@@ -185,19 +172,6 @@ export const PROJECTS = [
     media: { img: 'kalima', alt: { zh: 'Kalima 的歡迎畫面、教室和單字卡', en: 'Kalima’s welcome screen, a room and a flashcard' } },
     get: [{ kind: 'web', url: 'https://kalima-arabic.web.app' }],
     repo: 'https://github.com/ncchen99/Arabic-Learning',
-  },
-  {
-    id: 'htmldrop',
-    group: 'mine',
-    name: { zh: 'HTML Drop', en: 'HTML Drop' },
-    line: {
-      zh: '把 HTML 檔或靜態網站資料夾丟進去，拿到一個可以傳給別人的連結。',
-      en: 'Drop in an HTML file or a static site folder and get a link you can send.',
-    },
-    note: { zh: '上傳要輸入密碼', en: 'Uploading asks for a password' },
-    media: { img: 'htmldrop', alt: { zh: 'HTML Drop 上傳完成、拿到分享連結', en: 'HTML Drop with a share link ready' } },
-    get: [{ kind: 'web', url: 'https://htm1drop.pages.dev/' }],
-    repo: 'https://github.com/ncchen99/Htmldrop',
   },
   {
     id: 'florsent',
