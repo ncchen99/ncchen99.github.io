@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>更多專案 — 陳念誠</title>
+<meta name="description" content="念誠做過的 App、網站和參與的開源專案，依你的裝置推薦下載方式。">
+<meta name="author" content="陳念誠 Nian-Cheng Chen">
+<meta name="theme-color" content="#f6efe6">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="陳念誠 Nian-Cheng Chen">
+<meta property="og:title" content="更多專案 — 陳念誠">
+<meta property="og:description" content="念誠做過的 App、網站和參與的開源專案。 Apps, websites and open-source projects by Nian-Cheng Chen.">
+<meta property="og:url" content="https://ncchen99.github.io/projects/">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://ncchen99.github.io/og.jpg?v=5">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ncchen99.github.io/projects/">
+<link rel="icon" href="/favicon.ico?v=2" sizes="any">
+<link rel="icon" href="/favicon-32.png?v=2" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<link rel="manifest" href="/site.webmanifest">
+<!-- The language is chosen before the first paint, as on the home page: ?lang=, then the visitor's earlier
+     choice, then their system's language. -->
+<script>
+  (function () {
+    var norm = function (v) {
+      v = String(v || '').toLowerCase();
+      return v.indexOf('zh') === 0 ? 'zh' : v.indexOf('en') === 0 ? 'en' : null;
+    };
+    var stored = null;
+    try { stored = localStorage.getItem('lang'); } catch (e) {}
+    var sys = (navigator.languages && navigator.languages[0]) || navigator.language;
+    var lang = norm(new URLSearchParams(location.search).get('lang')) || norm(stored) || (norm(sys) === 'zh' ? 'zh' : 'en');
+    document.documentElement.dataset.lang = lang;
+    document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;600;700;900&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,400;1,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;600;700;900&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,400;1,500&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;600;700;900&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,400;1,500&display=swap"></noscript>
+<link rel="stylesheet" href="../css/organic.css">
+<link rel="stylesheet" href="../css/site.css">
+<link rel="stylesheet" href="../css/projects.css">
+<link rel="modulepreload" href="../js/projects.js">
+<link rel="modulepreload" href="../js/projects-data.js">
+<link rel="modulepreload" href="../js/organic.js">
+</head>
+<body class="page-projects">
+<a class="skip" href="#mine"><span data-l="zh">跳到內容</span><span data-l="en">Skip to content</span></a>
+
+<header class="top top--page">
+  <a class="home-link" href="../">
+    <svg viewBox="0 0 18 12" aria-hidden="true" focusable="false"><path d="M15.5 6.2 C11.4 5.8 7 6 2.6 6.1 M6.4 2.2 C5 3.7 3.8 4.9 2.6 6.1 C3.9 7.3 5.1 8.6 6.3 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span data-l="zh">念誠</span><span data-l="en" lang="en">Nian-Cheng</span>
+  </a>
+  <button class="lang" id="lang" type="button">
+    <span class="lang-opt" data-on="zh" lang="zh-Hant">中</span><span class="lang-sep" aria-hidden="true"></span><span class="lang-opt" data-on="en" lang="en">EN</span>
+  </button>
+</header>
+
+<main>
+  <section class="p-hero" aria-labelledby="page-title">
+    <div class="wrap p-hero-in">
+      <div class="p-hero-words">
+        <h1 class="p-title" id="page-title"><span data-l="zh">更多專案</span><span data-l="en" lang="en">More projects</span></h1>
+        <p class="p-lead">
+          <span data-l="zh">這邊有我自己做的工具，也有和朋友一起寫的開源專案。下載按鈕會先挑適合你裝置的版本，其他平台收在按鈕下面。</span>
+          <span data-l="en" lang="en">Things I’ve built, and open-source projects I help with. Each button picks the version for the device you’re on; the other platforms sit just below it.</span>
+        </p>
+      </div>
+      <div class="stage stage--solo" aria-hidden="true">
+        <div class="pal" data-pal="tuck"></div>
+        <span class="ground" data-ground></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="p-group" id="mine" aria-labelledby="g-mine">
+    <div class="wrap">
+      <div class="p-group-head">
+        <h2 class="p-group-title" id="g-mine"><span data-l="zh">推薦給大家用</span><span data-l="en" lang="en">Made for everyone</span></h2>
+        <p class="p-group-lead"><span data-l="zh">自己做的工具和 App，打開就能用。</span><span data-l="en" lang="en">Tools and apps I built myself. Open one and go.</span></p>
+      </div>
+      <span class="p-rule" data-divider></span>
+      <ol class="p-list" data-list="mine"></ol>
+    </div>
+  </section>
+
+  <section class="p-group" id="oss" aria-labelledby="g-oss">
+    <div class="wrap">
+      <div class="p-group-head">
+        <h2 class="p-group-title" id="g-oss"><span data-l="zh">參與的開源專案</span><span data-l="en" lang="en">Open source I work on</span></h2>
+        <p class="p-group-lead"><span data-l="zh">朋友或團隊發起、我也一起寫程式的專案。</span><span data-l="en" lang="en">Projects started by friends or teams, where I write code too.</span></p>
+      </div>
+      <span class="p-rule" data-divider></span>
+      <ol class="p-list" data-list="oss"></ol>
+    </div>
+  </section>
+
+  <section class="p-group p-group--more" id="more" aria-labelledby="g-more">
+    <div class="wrap">
+      <div class="p-group-head">
+        <h2 class="p-group-title" id="g-more"><span data-l="zh">其他作品</span><span data-l="en" lang="en">Other work</span></h2>
+        <p class="p-group-lead"><span data-l="zh">幫學校單位、老師和朋友做的網站。</span><span data-l="en" lang="en">Websites made for university offices, teachers and friends.</span></p>
+      </div>
+      <span class="p-rule" data-divider></span>
+      <ol class="p-list p-list--grid" data-list="more"></ol>
+    </div>
+  </section>
+
+  <noscript>
+    <p class="wrap p-noscript"><span data-l="zh">這一頁要開啟 JavaScript 才看得到專案列表。也可以直接到 <a href="https://github.com/ncchen99">GitHub</a> 看。</span><span data-l="en" lang="en">This list needs JavaScript. You can also browse the projects on <a href="https://github.com/ncchen99">GitHub</a>.</span></p>
+  </noscript>
+</main>
+
+<footer class="band band--foot p-foot">
+  <svg class="edge" data-edge="9" aria-hidden="true" focusable="false"></svg>
+  <div class="wrap p-foot-in">
+    <a class="p-foot-home" href="../"><span class="o-label"><span data-l="zh">回到首頁</span><span data-l="en" lang="en">Back to the home page</span></span></a>
+    <p class="copy"><span class="copy-line">© <span id="year">2026</span> <span data-l="zh">念誠</span><span data-l="en">Nian-Cheng</span> · <span lang="en">Let lives influence lives.</span></span></p>
+  </div>
+</footer>
+
+<script type="module" src="../js/projects.js"></script>
+</body>
+</html>

@@ -647,6 +647,28 @@ html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style:
 .foot-stage { pointer-events: none; }
 .copy { margin-top: 18px; font-size: 13px; color: var(--on-night-soft); letter-spacing: 0.04em; text-shadow: 0 1px 10px oklch(18% 0.02 50 / 0.9); }
 .copy [lang='en'] { font-family: var(--font-display); font-style: italic; letter-spacing: 0; }
+/* The way to 更多專案, on the copyright's line and at the content's right edge. */
+.copy { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; }
+.copy-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-right: -8px;
+  padding: 8px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--terracotta-light);
+  text-decoration: none;
+  transition: color 300ms;
+}
+.copy-more [lang='en'] { font-family: var(--font-body); font-style: normal; letter-spacing: 0.02em; }
+.copy-more svg { width: 15px; height: 10px; flex: none; transition: transform 0.25s var(--ease-out); }
+.copy-more:hover, .copy-more:focus-visible { color: oklch(97% 0.03 75); }
+.copy-more:hover svg { transform: translateX(2px); }
+.copy-more:focus-visible { outline: 2px solid oklch(88% 0.06 60 / 0.7); outline-offset: 0; }
 
 /* ── narrower windows ────────────────────────────────────────────────── */
 @media (max-width: 900px) {
@@ -682,7 +704,8 @@ html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style:
   .foot-motto { display: none; }
   .foot-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 8px; margin: 0; max-width: 370px; }
   .foot-links a { padding-inline: 14px; font-size: 14.5px; }
-  .copy { grid-row: 3; margin-top: 28px; }
+  .copy { grid-row: 3; margin-top: 28px; justify-content: center; }
+  .copy-more { margin-right: 0; }
 
   .stage--meet { --mm: clamp(0.36px, 0.11vw, 0.46px); gap: 14px; margin-top: 32px; min-height: calc(var(--mm) * 470); }
   .resonance-body { margin-top: 40px; }
@@ -705,7 +728,7 @@ html[data-lang='en'] .foot-motto { font-family: var(--font-display); font-style:
   .pal[data-loaded] { animation: none; }
   .pal .pup__eye-open, .pal .pup__eye-shut, .pal .pup__wave, .meet-waves path { animation: none !important; }
   .pen-mark[data-drawn] path { transition: none; }
-  .foot-scene canvas, .foot-links a, .lang-wash[data-ready] { transition: none; }
+  .foot-scene canvas, .foot-links a, .lang-wash[data-ready], .copy-more, .copy-more svg { transition: none; }
   .visit .arrow { transition: none; }
   .portrait, .portrait-hint { transition: none; }
   .portrait { transform: none; }
