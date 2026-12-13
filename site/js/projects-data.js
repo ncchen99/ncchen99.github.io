@@ -214,8 +214,7 @@ export const PROJECTS = [
     get: [
       { kind: 'ios', url: 'https://apps.apple.com/tw/app/id6837897632' },
       { kind: 'mac-store', url: 'https://apps.apple.com/tw/app/id6837897632?platform=mac' },
-      // Not on the Chrome Web Store yet; no listing ID so far.
-      { kind: 'chrome', url: null, soon: true },
+      { kind: 'chrome', url: 'https://chromewebstore.google.com/detail/hlppkppmkldmlhfapadhmjcnefgalhgo' },
     ],
     repo: 'https://github.com/ncchen99/focus-buffer-extension',
   },
