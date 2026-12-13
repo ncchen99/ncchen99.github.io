@@ -2,7 +2,8 @@
  * Everything the 更多專案 page (projects/index.html) shows, in one place. js/projects.js only lays it out.
  *
  * Each project lists its ways in (`get`). The page picks the one that fits the visitor's device and browser
- * (see FIT in js/projects.js) as the big button and tucks the rest under 其他平台.
+ * (see FIT in js/projects.js) as the big button and tucks the rest under 其他平台. `repo` is not a platform: it shows
+ * as a GitHub mark beside the big button on every project that has one.
  *
  *   kind   what it is: web · ios · android · mac (a downloaded Mac app) · mac-safari (a Mac app that adds a
  *          Safari extension) · mac-store (Mac App Store) · windows · chrome (Chrome Web Store) ·
@@ -10,7 +11,7 @@
  *   url    the link. `null` with `soon: true` shows the platform as 即將推出 and links nowhere.
  *   soon   true while a listing is still in review. When it goes live: fill in `url`, delete `soon`.
  *
- * Every link here was checked against the project's README, store listing or repo homepage (2026-12-12).
+ * Every link here was checked against the project's README, store listing or repo homepage (2026-12-13).
  * Media lives in assets/projects/: <id>-1040.webp and <id>-560.webp, 16:10 (phone apps: three screens side by side, as tuckin, zplit and kalima), or <id>.mp4 + <id>-poster.webp.
  */
 
@@ -95,8 +96,7 @@ export const PROJECTS = [
     },
     media: { img: 'ncku-evaluator', alt: { zh: '成大課程列表，每門課下方有收穫、涼度、甜度', en: 'NCKU course list with ratings under each course' } },
     get: [
-      // In review at the Chrome Web Store. When it is live: url 'https://chromewebstore.google.com/detail/bidfkceicbigleonnahhoocikeconckd'.
-      { kind: 'chrome', url: null, soon: true },
+      { kind: 'chrome', url: 'https://chromewebstore.google.com/detail/ncku-evaluator/bidfkceicbigleonnahhoocikeconckd' },
       { kind: 'chrome-zip', url: 'https://github.com/ncchen99/NCKU-Evaluator/releases/latest' },
     ],
     repo: 'https://github.com/ncchen99/NCKU-Evaluator',
@@ -251,8 +251,7 @@ export const PROJECTS = [
       { kind: 'mac', url: 'https://api.parley.tw/download?platform=macos' },
       { kind: 'windows', url: 'https://api.parley.tw/download?platform=windows' },
       { kind: 'ios', url: 'https://apps.apple.com/app/id6795031201' },
-      // The README mentions an Android companion app but gives no link yet.
-      { kind: 'android', url: null, soon: true },
+      { kind: 'android', url: 'https://play.google.com/store/apps/details?id=com.pathors.parley' },
       { kind: 'site', url: 'https://parley.tw' },
     ],
     repo: 'https://github.com/pathorsAI/parley',

@@ -30,7 +30,7 @@
 .home-link:hover svg { transform: translateX(-2px); }
 
 /* ── the title, with 摺摺 waving beside it ───────────────────────────── */
-.p-hero { padding-top: clamp(104px, 12vw, 168px); }
+.p-hero { padding-top: clamp(76px, 8vw, 116px); }
 .p-hero-in {
   position: relative;
   display: grid;
@@ -41,12 +41,12 @@
 .p-title {
   font-family: var(--font-serif-zh);
   font-weight: 700;
-  font-size: clamp(38px, 5.2vw, 72px);
+  font-size: clamp(32px, 3.9vw, 54px);
   line-height: 1.15;
   letter-spacing: 0.08em;
 }
 .p-title [lang='en'] { font-family: var(--font-display); letter-spacing: -0.025em; line-height: 1.02; }
-.stage--solo { --mm: clamp(0.5px, 0.05vw + 0.42px, 0.74px); padding-bottom: 4px; margin-right: clamp(0px, 3vw, 48px); }
+.stage--solo { --mm: clamp(0.4px, 0.04vw + 0.32px, 0.54px); padding-bottom: 4px; margin-right: clamp(0px, 3vw, 48px); }
 .stage--solo .ground { width: 150%; }
 
 /* ── a group of projects ─────────────────────────────────────────────── */
@@ -165,7 +165,7 @@
   text-align: center;
 }
 .go--link .arrow { display: block; flex: none; width: 12px; height: 12px; transition: transform 0.2s var(--ease-out); }
-.go--link .arrow svg, .p-others .arrow svg, .skill-src .arrow svg { display: block; width: 100%; height: 100%; }
+.go--link .arrow svg, .p-others .arrow svg { display: block; width: 100%; height: 100%; }
 .go--link:hover .arrow { transform: translate(2px, -2px); }
 /* Still in review: shown, never a dead link. */
 .go--soon {
@@ -193,14 +193,11 @@
 }
 .p-req { font-size: 13px; color: var(--ink-soft); text-align: center; }
 
-/* Open, 其他平台 takes the button's place, so the row keeps its height. */
-.p-act[data-open] > .go,
-.p-act[data-open] > .p-req { display: none; }
-
-/* Only the source besides the button: the GitHub mark as a ghost button beside it, nothing to unfold. */
-.p-act--row { flex-direction: row; align-items: center; }
-.p-act--row > .go { flex: 1 1 auto; }
-.p-list--grid .p-act--row > .go { flex: 0 1 auto; }
+/* The way in, with the source's GitHub mark beside it on every project: same place, same ghost button. */
+.p-go { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.p-go > .go, .p-go > .cmd { flex: 1 1 auto; min-width: 0; }
+.p-list--grid .p-go { justify-content: flex-end; }
+.p-list--grid .p-go > .go { flex: 0 1 auto; }
 .p-repo {
   flex: none;
   display: grid;
@@ -299,22 +296,7 @@
 .skill { display: flex; flex-direction: column; gap: 10px; }
 .skill-name { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 700; letter-spacing: -0.005em; }
 .skill-line { font-size: 15px; line-height: 1.7; color: var(--ink-soft); text-wrap: pretty; }
-.skill .cmd { margin-top: auto; }
-.skill-src {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  margin-left: -10px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--accent-ink);
-  text-decoration: none;
-}
-.skill-src .arrow { width: 11px; height: 11px; }
+.skill .p-go { margin-top: auto; }
 
 /* ── 其他作品: smaller, two to a row ────────────────────────────────── */
 .p-list--grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(32px, 5vw, 72px); }

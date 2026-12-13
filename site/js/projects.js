@@ -191,7 +191,7 @@ function cmdLine(cmd, seed) {
   return h('div', { class: 'cmd' }, h('code', {}, cmd), btn);
 }
 
-/** The source on GitHub as a ghost icon button, when it's the only other way in. */
+/** The source on GitHub as a ghost icon button, beside the way in. */
 function repoButton(url, seed) {
   const a = h('a', { class: 'p-repo', href: url, target: '_blank', rel: 'noopener' });
   a.innerHTML = GITHUB_ICON;
@@ -324,15 +324,12 @@ function projectEl(p, env, index) {
       'ul',
       { class: 'p-skills' },
       p.skills.map((s) => {
-        const src = h('a', { class: 'skill-src', href: s.repo, target: '_blank', rel: 'noopener' }, 'GitHub', arrow(), h('span', { class: 'visually-hidden' }, ...both(NEW_TAB)));
-        organicBare(src, { seed: nextSeed() });
         return h(
           'li',
           { class: 'skill' },
           h('h4', { class: 'skill-name', lang: 'en' }, s.name),
           h('p', { class: 'skill-line' }, ...both(s.line)),
-          cmdLine(s.cmd, nextSeed()),
-          src,
+          h('div', { class: 'p-go' }, cmdLine(s.cmd, nextSeed()), repoButton(s.repo, nextSeed())),
         );
       }),
     );
@@ -346,14 +343,11 @@ function projectEl(p, env, index) {
       first = { ...first, elsewhere: true };
     }
     const others = rest.map((g) => otherLine(g, nextSeed()));
-    act = h('div', { class: 'p-act', 'data-primary': first.kind }, primaryButton(first, nextSeed()));
+    // The big button, with the source's GitHub mark always beside it: the code isn't a platform, so it never folds away.
+    const row = h('div', { class: 'p-go' }, primaryButton(first, nextSeed()), p.repo ? repoButton(p.repo, nextSeed()) : null);
+    act = h('div', { class: 'p-act', 'data-primary': first.kind }, row);
     if (first.req) act.append(h('p', { class: 'p-req' }, ...both(first.req)));
-    if (!others.length && p.repo) {
-      // Only the source besides: no fold to open, just the GitHub mark beside the button.
-      act.classList.add('p-act--row');
-      act.append(repoButton(p.repo, nextSeed()));
-    } else if (others.length) {
-      if (p.repo) others.push(otherLine({ kind: 'site', url: p.repo, label: SOURCE_LABEL }, nextSeed()));
+    if (others.length) {
       const sum = h('summary', {}, h('span', {}, ...both({ zh: '其他平台', en: 'Other platforms' })), chevron());
       organicBare(sum, { seed: nextSeed() });
       const det = h('details', { class: 'p-others' }, sum, h('ul', {}, others));
