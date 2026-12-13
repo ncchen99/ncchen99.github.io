@@ -193,6 +193,10 @@
 }
 .p-req { font-size: 13px; color: var(--ink-soft); text-align: center; }
 
+/* Open, 其他平台 takes the place of the button and its GitHub mark, so the row keeps its height. */
+.p-act[data-open] > .p-go,
+.p-act[data-open] > .p-req { display: none; }
+
 /* The way in, with the source's GitHub mark beside it on every project: same place, same ghost button. */
 .p-go { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .p-go > .go, .p-go > .cmd { flex: 1 1 auto; min-width: 0; }
