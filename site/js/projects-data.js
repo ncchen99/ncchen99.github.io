@@ -195,8 +195,7 @@ export const PROJECTS = [
     },
     media: { img: 'multisub', alt: { zh: 'Netflix 畫面同時顯示英文和中文字幕', en: 'Netflix with English and Chinese subtitles together' } },
     get: [
-      // In review at the Chrome Web Store. When it is live: url 'https://chromewebstore.google.com/detail/hcnghmmhpelilcegegddhklajlgdmcfm'.
-      { kind: 'chrome', url: null, soon: true },
+      { kind: 'chrome', url: 'https://chromewebstore.google.com/detail/multisub/hcnghmmhpelilcegegddhklajlgdmcfm' },
       { kind: 'mac-safari', url: 'https://github.com/ncchen99/Multisub/releases/latest', req: { zh: 'Apple 晶片、macOS 15 以上', en: 'Apple silicon, macOS 15+' } },
       { kind: 'brew', cmd: 'brew install --cask ncchen99/multisub/multisub' },
       { kind: 'site', url: 'https://snch1211.github.io/multisub/' },
